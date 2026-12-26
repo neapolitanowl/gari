@@ -1,0 +1,37 @@
+name: Deploy private Gari pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: gari-pilot
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GARI_AUTO_DEPLOY == 'true')
+    runs-on: ubuntu-latest
+    environment: gari-pilot
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - name: Bind the pilot database
+        env:
+          GARI_D1_ID: ${{ secrets.GARI_D1_ID }}
+        run: node configure.mjs
+      - name: Apply migrations and deploy the gated Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx --yes wrangler@4.177.0 d1 migrations apply gari-prova --remote
+          npx --yes wrangler@4.177.0 d1 execute gari-prova --remote --file=pilot.sql --yes
+          npx --yes wrangler@4.177.0 deploy
