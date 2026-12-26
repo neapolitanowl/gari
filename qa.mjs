@@ -26,13 +26,16 @@ for(const kind of ['whatsapp','sms','email']){
 }
 console.log('PASS WhatsApp, SMS, email request format + send lock + refusal handling (mock only)')
 const cfg={DB,STAFF_KEY:'x'.repeat(45),GUEST_KEY:'y'.repeat(45)}
-const api=async(cmd,user='nello',secret=cfg.STAFF_KEY,config=cfg,ctx={})=>pilot.fetch(new Request('https://trial.invalid/api/guest?demo=Marco',{method:cmd?'POST':'GET',headers:{'Authorization':'Basic '+btoa(user+':'+secret),'origin':'https://trial.invalid','content-type':'application/json','x-gari':'demo','oai-authenticated-user-id':'forged'},body:cmd?JSON.stringify(cmd):undefined}),config,ctx)
+const origin='https://trial.invalid'
+const postHeaders={origin,'content-type':'application/json','x-gari':'demo'}
+const staffLogin=password=>pilot.fetch(new Request(origin+'/auth/staff',{method:'POST',headers:postHeaders,body:JSON.stringify({username:'nello',password})}),cfg,{})
+assert.equal((await staffLogin('bad')).status,401)
+const staffCookie=(await staffLogin(cfg.STAFF_KEY)).headers.get('set-cookie').split(';')[0]
+const api=async(cmd,user='nello',secret=cfg.STAFF_KEY,config=cfg,ctx={})=>pilot.fetch(new Request(origin+'/api/guest?demo=Marco',{method:cmd?'POST':'GET',headers:{...postHeaders,cookie:user==='nello'?staffCookie:'','oai-authenticated-user-id':'forged'},body:cmd?JSON.stringify(cmd):undefined}),config,ctx)
 const get=async(...args)=>{const r=await api(...args);assert.equal(r.status,200);return r.json()}
-const guest=cmd=>get(cmd,'ospite',cfg.GUEST_KEY)
-assert.equal((await api(undefined,'nello','bad')).status,401)
-assert.equal((await guest()).admin,undefined)
+assert.equal((await get(null,'visitor')).admin,undefined)
 const b={op:'board',version:0,action:'dish',name:'Prova',price:'18.5',active:true}
-assert.equal((await api(b,'ospite',cfg.GUEST_KEY)).status,403)
+assert.equal((await api(b,'visitor')).status,403)
 let info=await get(b)
 assert.equal(info.board.items[0].active,true)
 assert.equal((await api(b)).status,409)
@@ -41,15 +44,15 @@ assert.equal(info.board.items[0].active,false)
 const id=info.board.items[0].id
 const prefs={watches:[id],share:false,dates:[{type:'family',date:'01-09',label:'Compleanno personale'}],greetings:true}
 const day='2099-01-09'
-await guest({op:'prefs',prefs})
+await get({op:'prefs',prefs})
 info=await get()
 assert.deepEqual(info.admin.watched[id],['Marco'])
 assert.equal(info.queue.filter(x=>['xmas','year','august'].includes(x.type)).length,3)
 const visit={op:'visit',channel:'web',party:5,day,slot:'21:00',status:'pending'}
-await guest(visit)
+await get(visit)
 assert(!(await get()).admin.notices[0].includes('famiglia'))
 prefs.share=true
-await guest({op:'prefs',prefs})
+await get({op:'prefs',prefs})
 info=await get()
 assert(info.admin.notices[0].includes('famiglia')&&!info.admin.notices[0].includes('personale'))
 assert.equal((await api({op:'board',version:2,action:'day',day})).status,409)

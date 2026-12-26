@@ -1,92 +1,62 @@
-# Gari Osteria Giappoletana · private trial
+# Gari · open preview and staff dashboard
 
-Dom maintains the code. Nello only needs a link, his own password, and the Italian guide. This is a private test of reservations and content. Use invented guests, dates, and bookings. Only use your own approved test identities and destinations for external services.
+Anyone with the workers.dev link can open the homepage, menu, reviews, map controls and booking calendar without signing in. Reservations are a simulation. The database stores trial requests, so use fictional guests. Keep external messaging disabled during public testing. The public app has a noindex directive. Anyone can still visit it.
 
-## 1 · Run locally
+## Updating the existing Cloudflare Worker
 
-Unzip Gari-GitHub.zip, open a terminal inside `gari`, and use Node.js 24. No npm install is needed for the app or tests.
+The patch targets neapolitanowl/gari after PR #3. From a clean clone, download the patch into Downloads and run the following on macOS.
 
 ~~~sh
-node --version
+git switch main
+git pull --ff-only
+git switch -c fix/public-home-staff-dashboard
+git apply --check ~/Downloads/Gari-public-access.patch
+git apply --index ~/Downloads/Gari-public-access.patch
 npm test
-npm run dev
-~~~
-
-Open http://127.0.0.1:4173/ and stop with Ctrl+C. Local SQLite resets on restart. Local development supplies a trusted identity. Never expose this server to the internet. Cloudflare handles external accounts, feeds, scheduled jobs, and delivery. Those integrations are mocked in the automated tests.
-
-## 2 · Push to neapolitanowl/gari
-
-Check visibility first. The repository was public when checked. The ZIP includes restaurant photography and published excerpts. I recommend switching the repository to private before pushing until Nello has confirmed permissions. If you downloaded a GitHub-generated empty folder already, use the folder from this ZIP. Keep hidden files including `.github` and `.gitignore`.
-
-**For a completely empty remote**, these commands give GitHub a base branch and put the entire application in a reviewable pull request. Run from the extracted folder. Use the HTTPS remote instead if you do not use SSH. The final command requires GitHub CLI with `gh auth login` completed.
-
-~~~sh
-git init -b main
-git remote add origin git@github.com:neapolitanowl/gari.git
-git ls-remote --heads origin
-~~~
-
-If that lists any branches, stop here. Clone the existing repository in a different directory, switch to a feature branch from the current base, then copy in the extracted files including dotfiles. Preserve the existing .git directory. Never force-push. If the command succeeded with no branches, continue.
-
-~~~sh
-git commit --allow-empty -m "chore: initialise Gari"
-git push -u origin main
-git switch -c feat/gari-private-pilot
-git add .
 git diff --cached --stat
-git status --short
+git commit -m "fix: open the Gari website and protect Nello's dashboard with staff sessions"
+git push -u origin fix/public-home-staff-dashboard
+gh pr create --base main --title "Gari | Public website, guest profiles and Nello's dashboard" --body-file PULL_REQUEST.md
 ~~~
 
-Check that there are no credentials, private phone numbers, `.env` files other than `.env.example`, or database exports. Then run the following.
+If using the complete ZIP instead, copy its contents including dotfiles into the clean feature branch, then replace both git apply steps with `git add .`. Use one method only. The ZIP contains no .git metadata, environment secrets or customer data.
 
-~~~sh
-npm test
-git commit -m "feat: add multilingual Gari booking and messaging pilot"
-git push -u origin feat/gari-private-pilot
-gh pr create --base main --head feat/gari-private-pilot --title "Gari | Private restaurant pilot for Nello" --body-file PULL_REQUEST.md
-~~~
+Review and merge. In [GitHub Actions](https://github.com/neapolitanowl/gari/actions/workflows/deploy.yml) run **Deploy private Gari pilot** on the new main if it has not already deployed. The workflow name is retained for compatibility. Use a new run. Existing GitHub secrets and the same D1 database are sufficient. The workflow applies the additive `pilot.sql` schema before publishing. Do not delete or recreate the database.
 
-Alternatively open [Pull requests](https://github.com/neapolitanowl/gari/pulls), choose the same base and branch, and paste [PULL_REQUEST.md](PULL_REQUEST.md). Check the offline test job, review, and merge. Deployment runs from main only.
+After a successful deployment open [Gari](https://gari-prova.noctuanorma.workers.dev/) in a fresh private tab. No browser credential prompt should appear. A response from the Worker never includes a WWW-Authenticate challenge.
 
-## 3 · Publish the protected trial from GitHub
+## Access
 
-[GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) rule out using Pages to run the business. GitHub stores the code and runs CI. A [Cloudflare Worker](https://developers.cloudflare.com/workers/platform/pricing/) serves the frontend, API, and scheduled tasks. [D1](https://developers.cloudflare.com/d1/) stores trial data. The Cloudflare database is separate from the local and ChatGPT previews.
+- **Visitor** · Opening the website creates no guest identity. Submitting a trial request uses a nickname and a random browser session valid for 24 hours. The visitor can see and cancel their own requests from this session. Signing in to a different profile does not merge the visitor's test record.
+- **Registered guest** · Choose Accedi / Registrati, enter a test nickname and create a profile. Save the private access code shown once in a password manager. The code lets you sign back in from a different browser. It is a bearer credential. Anyone with it can access the test profile. There is no recovery service for lost codes. Profiles created with this method have no verified telephone or email. They cannot confirm reservations or act as staff. Code sessions last eight hours.
+- **Google and Facebook** · Follow [PROVIDERS.md](PROVIDERS.md) for Supabase, redirects, and provider credentials. With no provider configured the buttons show Da attivare. Email and SMS OTP appear only when enabled. OAuth requires a live connection and sends data to that provider. Never use a public customer identity as the staff credential.
+- **Nello** · Choose Accedi / Registrati → Area riservata allo staff. Use `nello` and the existing Cloudflare Worker secret `STAFF_KEY`. The password must be at least 32 characters, distinct from any old GUEST_KEY. If missing, add a strong random 40-character value in Cloudflare → Workers & Pages → gari-prova → Settings → Variables and Secrets → Secret. GUEST_KEY is no longer needed. The site opens even without a staff secret. Changing STAFF_KEY revokes prior staff access. The session expires in eight hours. Staff access is a trial feature, with no MFA yet.
+- Use [MESSAGING.md](MESSAGING.md) for controlled, opt-in tests. Public guest submissions go to the dashboard and do not trigger paid messages. The existing controlled staff test and demonstration scheduler remain separate. A WhatsApp code or contact does not establish attendance.
 
-1. In a free Cloudflare account enable a workers.dev subdomain. Create a fresh **D1** database named **gari-prova**. Copy its UUID and your Cloudflare account ID. Check that no Worker called gari-prova already belongs to another project.
-2. Create an [API token](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) restricted to that account with Workers Scripts Edit and D1 Edit. No domain or DNS permissions are needed for the trial. Protect the account with MFA.
-3. In GitHub, use Settings → Secrets and variables → Actions. Add repository secrets `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `GARI_D1_ID`. If available use environment secrets under `gari-pilot` and restrict deployment to main. Review workflow changes before merging.
-4. After merge open Actions → Deploy private Gari pilot → Run workflow → main. The workflow tests, generates a config, applies migrations to the pilot DB, and publishes the Worker. The deploy log shows the HTTPS address. First access should return a password challenge.
-5. In Cloudflare open Workers & Pages → gari-prova → Settings → Variables and Secrets. Add **two secret values** named `STAFF_KEY` and `GUEST_KEY`. Generate different random passwords of at least 40 alphanumeric characters using your password manager. Save and deploy the secrets. Do not put them in GitHub or in the site code.
-6. Open the HTTPS address with username **nello** and the staff password. In another private browser use **ospite** and the guest password. The second tester shares the fictional Marco profile until signing in with a configured provider. Close the private session to clear Basic authentication. Send Nello the link and his password separately.
-7. For automatic deployments after subsequent merges, set repository **variable** `GARI_AUTO_DEPLOY` to `true`. With it unset, releases are manual. The test workflow still runs on push and pull request.
+## Nello, ecco come provarlo
 
-### Alternative first deployment from a terminal
+1. Apri il sito come farebbe un cliente. Tocca **Prenota** e invia una richiesta con un nome inventato. Nessun tavolo viene bloccato davvero.
+2. Tocca **Accedi / Registrati** in alto a destra e poi **Area riservata allo staff**. Entra con il tuo utente e la password ricevuta da Dom. Per tornare al pannello mentre sei collegato tocca **Sala di Nello**.
+3. In **Calendario** seleziona il giorno. Il numero sotto la data comprende anche le richieste in attesa. In **Prenotazioni** puoi filtrare, confermare, mettere in lista, annullare e, dal giorno della cena, segnare le presenze o le assenze. Tocca **Aggiorna** per vedere le nuove richieste.
+4. In **Andamento** trovi i coperti confermati dei prossimi sette giorni e gli esiti degli ultimi 30 giorni. In **Ospiti** cerca un profilo per nome, email o telefono. Puoi consultare i dati disponibili, le ricorrenze condivise e lo storico. Sospendere il profilo interrompe le sessioni. I tavoli non vengono cancellati.
+5. Apri **Lavagna e strumenti** per aggiornare i piatti, gestire le chiusure e provare i messaggi. Per terminare tocca **Esci** nel pannello.
 
-If you prefer to avoid storing the Cloudflare token in GitHub, skip the deployment workflow. Create the D1 database once and use the returned UUID. If it already exists skip the create command. The config generator refuses to overwrite a file.
+## Development
+
+Use Node.js 24. Run `npm test` then `npm run dev`. Open http://localhost:4173/. The local Worker uses a fresh SQLite database and a random staff password displayed only in the terminal on startup, unless STAFF_KEY is already defined. Restart to clear the in-memory database. The local server never loads your real provider tokens. Deploy only `pilot.mjs` via the supplied Worker configuration.
+
+For first-time setup on another account, create a fresh D1 database named gari-prova and add Actions secrets CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN and GARI_D1_ID. Restrict access to the target account. The deploy workflow tests the project and applies both database scripts. For a local Wrangler deployment, run the following from a fresh checkout.
 
 ~~~sh
 npx --yes wrangler@4.177.0 login
-npx --yes wrangler@4.177.0 d1 create gari-prova
-GARI_D1_ID='REPLACE-WITH-UUID' node configure.mjs
+GARI_D1_ID='YOUR-DATABASE-UUID' node configure.mjs
 npm test
 npx --yes wrangler@4.177.0 d1 migrations apply gari-prova --remote
 npx --yes wrangler@4.177.0 d1 execute gari-prova --remote --file=pilot.sql
 npx --yes wrangler@4.177.0 deploy
-npx --yes wrangler@4.177.0 secret put STAFF_KEY
-npx --yes wrangler@4.177.0 secret put GUEST_KEY
 ~~~
 
-Use only `pilot.mjs` as the standalone entry point. It replaces the preview identity header and checks access on the server. The generated dist/server module alone is unsafe for public hosting.
-
-## 4 · Nello, prova così
-
-**Apri il sito dal telefono** con il nome utente nello. Per questa prova usa solo dati inventati. I tavoli non si prenotano davvero.
-
-- In fondo alla pagina apri **Guida per Nello**. Entra in **Aggiorna la lavagna**. Aggiungi un piatto e il prezzo. Quando finisce toglilo dalla lavagna. Quando torna, riattiva la stessa voce per mantenere le richieste di chi lo aspetta.
-- Fai chiedere a Dom un tavolo per cinque dal profilo ospite. Riapri la guida e controlla data, ora, coperti e stato. Se leggi che il numero è da verificare, la prenotazione resta da controllare. Un accesso social da solo non garantisce che la persona si presenti.
-- In **Prova i messaggi** scegli compleanno, invito, sabato o un altro esempio. Puoi leggere il testo anche senza spedire nulla. Se il canale è grigio, Dom deve prima collegarlo.
-- In **Recensioni e articoli** aggiungi solo un testo autorizzato con fonte e link. In **Statistiche e aggiornamenti** puoi controllare le ultime importazioni. Dopo il collegamento ai social, usa #gariweb per segnalare un post e #nosito per escluderlo.
-- Scrivi a Dom cosa tenere, cosa cambiare e cosa ti ha fatto perdere tempo. Per un problema bastano una schermata senza dati personali, il telefono usato e l’ultimo pulsante premuto.
+The trial dashboard reads up to 2,000 recent profiles and 5,000 bookings. Trial records persist in D1 until cleared by the operator. Before handling real diners implement actual table capacity, verified contacts, staff MFA, retention and erasure, abuse controls for production, and review the privacy notice and rights to the published content.
 
 ## 5 · Services and costs
 
@@ -99,7 +69,6 @@ See [PROVIDERS.md](PROVIDERS.md) for login, feeds, data handling, and sharing. S
 | Optional .it domain | [OVHcloud](https://www.ovhcloud.com/it/domains/tld/it/) | €2.99 initially, €8.99 annual renewal, plus VAT |
 | Alternative .it | [Netsons](https://www.netsons.com/registrazione-dominio) | €4.99 initially, €8.35 annual renewal, plus VAT |
 | [Supabase Auth](https://supabase.com/pricing) | Free for testing, may pause when inactive | €0 within limits, SMS separate |
-| [Apple Developer](https://developer.apple.com/programs/whats-included/) | Defer unless an eligible membership is available | US$99 per membership year or local equivalent |
 | Messaging, translation, Google Places, phone | Off by default. Check billing, sender and country costs before activation | Usage dependent |
 
 Quoted prices checked 26 December 2026. Assuming unchanged rates, three years of OVHcloud cost €20.97 plus VAT versus €21.69 for Netsons. Five years cost €38.95 versus €38.39. The difference is tiny. Choose OVHcloud for the lower initial outlay. Search for **gariosteria.it** or **garigiappoletana.it** at checkout. Availability is unconfirmed. Make Nello or his business the registrant. Buy just the domain, enable renewal, and use MFA. Check mail records before switching DNS. When a separate production deployment is ready, add the zone to Cloudflare, copy the DNS records, change registrar nameservers, then connect the production Worker under Domains & Routes → Custom Domain. Update the auth redirect allow-list. Keep the pilot private.
@@ -109,10 +78,10 @@ Quoted prices checked 26 December 2026. Assuming unchanged rates, three years of
 - Weekly check failed runs, feed freshness, and provider delivery logs. Check actual guest receipts and opt-outs before resending. Keep test sending disabled between trials.
 - Monthly check provider limits, refresh expiring keys, test a booking on mobile, review stored data, and update the pinned Wrangler version in a branch. Review app access when staff change.
 - Before a migration export D1 privately, test restoration to a separate database, and retain a working Worker version for rollback. Keep exports outside the repo. Remove pilot data and revoke test tokens at the end.
-- For a public launch add transactional capacity and closures, verified booking ownership and reconfirmation, duplicate controls and cancellation, Google Calendar reconciliation, real customer routing, staff MFA, signed delivery callbacks, unsubscribe processing, retention and deletion procedures, and a reviewed privacy notice. Check hours, prices, allergens, photos, and permissions with Nello. Do not simply remove the password gate. The calendar and verification states are simulations.
+- For a public launch add transactional capacity and closures, verified booking ownership and reconfirmation, duplicate controls and cancellation, Google Calendar reconciliation, real customer routing, staff MFA, signed delivery callbacks, unsubscribe processing, retention and deletion procedures, and a reviewed privacy notice. Check hours, prices, allergens, photos, and permissions with Nello. Keep all staff tools behind authenticated APIs. The calendar and verification states are simulations.
 
 ## Source map
 
-`web/` holds the frontend, fonts, licences, and photography. `server.mjs` handles validation, visits, menus, and event planning. `build.mjs` assembles the worker assets. `pilot.mjs`, `account.mjs`, `feeds.mjs`, `trial.mjs`, and `channels.mjs` implement the standalone deployment. `drizzle/` and `pilot.sql` contain both database steps. The optional Drizzle development packages are only needed for schema generation. `test.mjs`, `qa.mjs`, and `check.mjs` run offline.
+`web/` holds the frontend, fonts, licences, and photography. `server.mjs` handles validation, visits, menus, and event planning. `build.mjs` assembles the worker assets. `pilot.mjs`, `account.mjs`, `feeds.mjs`, `trial.mjs`, and `channels.mjs` implement the standalone deployment. `drizzle/` and `pilot.sql` contain both database steps. The optional Drizzle development packages are only needed for schema generation. `test.mjs`, `qa.mjs`, and `check.mjs` and `access.test.mjs` run offline.
 
 Gari photography and branding from [the restaurant](https://gariosteriagiappoletana.eatbu.com/?lang=it) are supplied for private review. The trial menu uses a historical Instagram example. See web/home.js for review and press sources. Confirm reuse rights before publishing.

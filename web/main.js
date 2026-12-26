@@ -9,14 +9,14 @@ function render(l=lang){
  const menu=['#lavagna','#ritorni'].includes(location.hash)
  rootEl.innerHTML=`<div class="notice">${T.demo}</div><header><a href="#home"><img src="mark.png" alt="Gari Osteria Giappoletana"></a>
  <nav><a href="#lavagna" class="board-link">${T.menu}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
- <div class="actions">${button(T.profile,"profile()","account")}${button(T.book,"calendar()","reserve")}
+ <div class="actions">${topAccount()}${button(T.book,"calendar()","reserve")}
  <select aria-label="Lingua / Language" onchange="render(this.value)">${langs.map(k=>`<option value="${k}" ${lang===k?'selected':''}>${k.toUpperCase()}</option>`).join('')}</select></div></header>
  <main>${menu?menuBoard():navHome()}</main>
  <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.staff?button(T.guide,"refreshOwner()",""):""}</footer>${banner()}`
 }
 function show(title,body,ownerMode=false){
  dlg.lang=ownerMode?'it':lang
- dlg.innerHTML=`<div class="inside"><div class="cap bar"><small>Gari · ${ownerMode?'Prova privata':T.demo.split(' · ')[0]}</small><button onclick="dlg.close()" aria-label="${ownerMode?'Chiudi':T.close}">×</button></div><h2 id="title">${title}</h2>${body}</div>`
+ dlg.innerHTML=`<div class="inside"><div class="cap bar"><small>Gari · ${ownerMode?'Area staff':T.demo.split(' · ')[0]}</small><button onclick="dlg.close()" aria-label="${ownerMode?'Chiudi':T.close}">×</button></div><h2 id="title">${title}</h2>${body}</div>`
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
@@ -47,6 +47,7 @@ function calendar(keep=false){
 }
 const summary=r=>`<p><strong>${fmt(pretty(r.day))} · ${r.time}</strong><br>${T.guests} · ${r.n}</p>`
 function confirmView(){
+ if(state4.pilot&&!state4.staff)return publicConfirmation()
  let w=full(parse(day),time)
  show(w?T.wait:T.confirm,summary({day,time,n})+`<div class="chat">${guestName} · +39 ••• ••• ••••<br>${T.sample.replace('Marco',guestName)}</div>${!w&&n>=5?'<p>'+T.busy+'</p>':''}${button(T.verify,"book('wa')")}${button(T.sms,"book('sms')",'outline')}${button(T.call,"book('call')",'outline')}<p>${button(T.back,'calendar()','txt')}</p>`)
 }
@@ -62,12 +63,14 @@ function result(r){
 function cancelBooking(d){let r=requests.find(x=>x.day===d);day=time='';if(r)record4(r,'cancelled',profile)}
 async function refreshOwner(){await sync4();owner()}
 function profile(){
- show(T.profile,`${loginBox()}${datesView()}<h3>${T.menu}</h3>${watchButton()}${selectedDishes()}<p>${button(T.reset,'clear4()','txt')}</p>`)
+ if(state4.pilot&&state4.staff)return dashboard7()
+ if(!state4.signedIn&&!state4.staff)return show(T.login7,loginBox())
+ show(T.profile,`${state4.signedIn?loginBox():''}${datesView()}<h3>${T.menu}</h3>${watchButton()}${selectedDishes()}<p>${state4.staff?button(T.reset,'clear4()','txt'):''}</p>`)
 }
 function options(k,num){return '<option value="">—</option>'+Array.from({length:num},(_,i)=>`<option value="${i+1}" ${occasions[k]==i+1?'selected':''}>${num===12?dt(new Date(2028,i,1),{month:'short'}):i+1}</option>`).join('')}
 function owner(){
  if(!state4.staff)return
- show('La serata di Nello',`<p>Usa dati inventati. Gli invii reali richiedono l’attivazione dei fornitori. Per azzerare il registro vai su «Il mio Gari» e tocca «Cancella i dati di prova».</p>
+ show('La serata di Nello',`${state4.pilot?button('Torna al pannello','dashboard7()','outline'):''}<p>Usa dati inventati. Gli invii reali richiedono l’attivazione dei fornitori. Per azzerare il registro vai su «Il mio Gari» e tocca «Cancella i dati di prova».</p>
  ${button('Prova la lavagna su WhatsApp','lavagna(0)')}
  ${button('Marco · 5 persone di sabato','marco(0)','outline')}
  ${labLink()}${editor()}${desk()}${artworkForm()}${moderate()}${customer()}<h3>Dal calendario di Gari</h3><p>Prova a chiudere una data. Scegli un giorno da martedì a sabato e poi controlla il calendario dei clienti.</p>

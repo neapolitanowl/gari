@@ -1,23 +1,11 @@
-import {account,auth,providers,purge} from './account.mjs'
+import {account,auth,providers,purge,limit,visitor,displayName} from './account.mjs'
 import {refresh,translate} from './feeds.mjs'
 import {trial} from './trial.mjs'
-// Private trial for trusted testers only.
+import {sala} from './sala.mjs'
 import app,{plan,bookingText} from './dist/server/index.js'
 import {deliver} from './channels.mjs'
 const scope='gari-pilot'
 const rome=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})
-async function role(req,env){
- const a=req.headers.get('authorization')||''
- if(!a.startsWith('Basic ')||a.length>500)return null
- let auth;try{auth=atob(a.slice(6))}catch{return null}
- const [user,pass]=auth.split(':')
- const secret=user==='nello'?env.STAFF_KEY:user==='ospite'?env.GUEST_KEY:null
- if(!secret||secret.length<32||!pass||env.STAFF_KEY===env.GUEST_KEY)return null
- const bytes=s=>new TextEncoder().encode(s)
- const key=await crypto.subtle.importKey('raw',crypto.getRandomValues(new Uint8Array(32)),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
- const ok=await crypto.subtle.verify('HMAC',key,await crypto.subtle.sign('HMAC',key,bytes(secret)),bytes(pass))
- return ok?(user==='nello'?'staff':'guest'):null
-}
 async function record(env,dedupe,template,vars){
  if(env.ALLOW_SEND!=='YES'||!template)return
  const [claim]=await env.DB.batch([env.DB.prepare("INSERT OR IGNORE INTO pilot_sends(dedupe,state,stamp) VALUES(?,'attempt',?) RETURNING dedupe").bind(dedupe,Date.now())])
@@ -51,45 +39,80 @@ export async function schedule(env,today=rome()){
  if(dish&&env.DISH_TEMPLATE)await record(env,'dish/'+id+'/'+(dish.cycle||1),env.DISH_TEMPLATE,{'1':dish.name})
  }
 }
+const deny=(status=403)=>Response.json({error:'access'},{status,headers:{'cache-control':'no-store'}})
+async function handle(req,env,ctx){
+ const url=new URL(req.url),path=url.pathname,headers=new Headers(req.headers)
+ const post=req.method==='POST'
+ if(!post&&!['GET','HEAD'].includes(req.method))return deny(405)
+ if(post&&(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||headers.get('content-type')!=='application/json'))return deny()
+ if(post&&Number(headers.get('content-length'))>10000)return deny(413)
+ if(path.startsWith('/auth/'))return auth(req,env,url)
+ // Serve the menu, artwork, and scripts even when identity services are offline.
+ if(!path.startsWith('/api/')&&!path.startsWith('/trial/'))return app.fetch(req,{})
+ const identity=await account(req,env)
+ const user=identity?.staff?'staff':'guest'
+ let body,cmd
+ if(post){
+  body=await req.text()
+  if(body.length>10000)return deny(413)
+  try{cmd=JSON.parse(body)}catch{return deny(400)}
+  if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))return deny(400)
+ }
+ if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd):deny()
+ if(path.startsWith('/trial/')){
+  if(path==='/trial/stats'&&post&&!await limit(req,env,'stats',25))return deny(429)
+  return trial(req,env,user,url,cmd)
+ }
+ if(path!=='/api/guest')return deny(404)
+ headers.delete('authorization')
+ headers.delete('cookie')
+ headers.set('oai-authenticated-user-id',scope)
+ let who=identity
+ if(user==='guest'){
+  url.searchParams.set('demo','Marco')
+  if(post){
+   if(cmd.op==='board')return deny()
+   const logged=headers.get('x-gari-member')==='yes'
+   if(logged&&(!who||who.provider==='visitor'))return deny(401)
+   if(who&&who.provider!=='visitor'&&!logged)return deny(409)
+   if(!['visit','prefs','reset'].includes(cmd.op))return deny()
+   if(!await limit(req,env,cmd.op,cmd.op==='visit'?12:45))return deny(429)
+   if(cmd.op==='visit'&&!['waiting','pending','cancelled'].includes(cmd.status))return deny()
+   if(!who){
+    const name=displayName(cmd.name)
+    if(cmd.op!=='visit'||!name||cmd.status==='cancelled'||!/^\d{4}-\d{2}-\d{2}$/.test(cmd.day))return deny(401)
+    who=await visitor(env,name)
+   }
+   if(who.provider==='visitor'&&cmd.op!=='visit')return deny()
+  }
+ }else if(env.DEEPL_KEY&&cmd?.op==='board'&&cmd.action==='publish'&&typeof cmd.entry?.text?.it==='string'){
+  const entry=cmd.entry
+  if(entry.kind==='article')entry.title={it:entry.who}
+  await translate([entry],env,[])
+  body=JSON.stringify(cmd)
+ }
+ const input=new Request(url,{method:req.method,headers,body})
+ const response=await app.fetch(input,{DB:env.DB,PILOT_ROLE:user,
+  ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',
+  PUBLIC_VIEW:!who,PROVIDERS:user==='guest'?providers(env):[]})
+ if(who?.cookie&&response.ok)response.headers.set('Set-Cookie',who.cookie)
+ if(response.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'&&user==='staff'){
+  const data=await response.clone().json()
+  ctx.waitUntil(notify(env,data,url.searchParams.get('demo')||'Marco',cmd))
+ }
+ return response
+}
 export default {
  async fetch(req,env,ctx){
- const user=await role(req,env)
- if(!user)return new Response('Gari · Prova privata',{status:401,headers:{'WWW-Authenticate':'Basic realm="Gari"','cache-control':'no-store'}})
- const url=new URL(req.url),headers=new Headers(req.headers)
- headers.delete('authorization');headers.set('oai-authenticated-user-id',scope)
- if(req.method==='POST'&&req.headers.get('origin')!==url.origin)return new Response('Origin',{status:403})
- if(req.method==='POST'&&headers.get('x-gari')!=='demo')return new Response('Header',{status:403})
- if(user==='guest')url.searchParams.set('demo','Marco')
- const methods=providers(env)
- if(url.pathname.startsWith('/auth/')){
- if(user!=='guest')return new Response('Guest test window required',{status:403})
- return auth(req,env,url)
- }
- const member=user==='guest'&&url.pathname==='/api/guest'&&methods.length?await account(req,env):null
- let body,cmd
- if(req.method==='POST'){
- body=await req.text();if(body.length>10000)return new Response('Size',{status:413})
- try{cmd=JSON.parse(body)}catch{return new Response('JSON',{status:400})}
- }
- if(user==='staff'&&url.pathname==='/api/guest'&&env.DEEPL_KEY&&cmd?.op==='board'&&cmd.action==='publish'&&typeof cmd.entry?.text?.it==='string'){
- const entry=cmd.entry
- if(entry.kind==='article')entry.title={it:entry.who}
- await translate([entry],env,[])
- body=JSON.stringify(cmd)
- }
- if(url.pathname.startsWith('/trial/'))return trial(req,env,user,url,cmd)
- if(member&&url.pathname==='/api/guest'&&req.method==='POST'&&headers.get('x-gari-member')!=='yes')return new Response('Reload',{status:409})
- if(!member&&headers.get('x-gari-member')==='yes')return new Response('Session expired',{status:401})
- const result=await app.fetch(new Request(url,{method:req.method,headers,body}),{DB:env.DB,PILOT_ROLE:user,ACCOUNT:member,PROVIDERS:user==='guest'?methods:[]})
- if(url.pathname==='/api/guest'&&result.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'){
- const data=await result.clone().json()
- ctx.waitUntil(notify(env,data,data.alias||url.searchParams.get('demo')||'Marco',cmd))
- }
- const response=new Response(result.body,result)
- response.headers.set('x-robots-tag','noindex, nofollow')
- response.headers.set('x-frame-options','DENY')
- response.headers.set('referrer-policy','strict-origin-when-cross-origin')
- return response
+  let r
+  try{r=await handle(req,env,ctx)}catch{return deny(503)}
+  const response=new Response(req.method==='HEAD'?null:r.body,r)
+  response.headers.set('x-robots-tag','noindex, nofollow')
+  response.headers.set('x-frame-options','DENY')
+  response.headers.set('x-content-type-options','nosniff')
+  response.headers.set('referrer-policy','no-referrer')
+  response.headers.set('content-security-policy',"base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; connect-src 'self'; script-src 'self' 'unsafe-inline'")
+  return response
  },
  async scheduled(event,env,ctx){
  ctx.waitUntil(Promise.all([purge(env),refresh(env),...(event.cron==='0 9 * * *'?[schedule(env)]:[])]))}

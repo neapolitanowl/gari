@@ -9,12 +9,12 @@ const db=new DatabaseSync(':memory:')
 for(const f of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')))db.exec(fs.readFileSync('drizzle/'+f,'utf8'))
 db.exec(fs.readFileSync('pilot.sql','utf8'))
 const DB={prepare:sql=>({bind:(...args)=>()=>({results:db.prepare(sql).all(...args)})}),batch:async ops=>ops.map(op=>op())}
-const env={DB,GUEST_KEY:'t'.repeat(50),STAFF_KEY:'s'.repeat(50),SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'fake',AUTH_METHODS:'google,apple,facebook,phone,email'}
+const env={DB,GUEST_KEY:'t'.repeat(50),STAFF_KEY:'s'.repeat(50),SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'fake',AUTH_METHODS:'google,facebook,phone,email'}
 const origin='https://trial.invalid'
-let session=''
+let session='',staffCookie=''
 const visit=async(path,obj,staff=false,headers={})=>{
- const key=staff?'nello:'+env.STAFF_KEY:'ospite:'+env.GUEST_KEY
- return app.fetch(new Request(origin+path,{method:obj?'POST':'GET',headers:{authorization:'Basic '+btoa(key),origin,'content-type':'application/json','x-gari':'demo',...(!staff&&session?{cookie:session,'x-gari-member':'yes'}:{}),...headers},body:obj?JSON.stringify(obj):undefined}),env,{waitUntil:j=>j})
+ const cookie=staff?staffCookie:session
+ return app.fetch(new Request(origin+path,{method:obj?'POST':'GET',headers:{cookie,origin,'content-type':'application/json','x-gari':'demo',...(!staff&&session?{'x-gari-member':'yes'}:{}),...headers},body:obj?JSON.stringify(obj):undefined}),env,{waitUntil:j=>j})
 }
 let original=globalThis.fetch
 let calls=[]
@@ -32,7 +32,9 @@ globalThis.fetch=async(u,opts={})=>{
  throw Error('Network disabled')
 }
 try{
- for(const provider of ['google','facebook','apple']){
+ staffCookie=(await visit('/auth/staff',{username:'nello',password:env.STAFF_KEY})).headers.get('set-cookie').split(';')[0]
+ assert.equal((await visit('/auth/start?provider=apple')).status,400)
+ for(const provider of ['google','facebook']){
  const start=await visit('/auth/start?provider='+provider)
  assert.equal(start.status,303)
  const url=new URL(start.headers.get('location'));assert.equal(url.searchParams.get('provider'),provider);assert.equal(url.searchParams.get('code_challenge_method'),'s256')
