@@ -1,0 +1,4 @@
+import {sqliteTable,text,integer,primaryKey} from 'drizzle-orm/sqlite-core'
+export const guests=sqliteTable('gari_guests',{scope:text('scope').notNull(),guest:text('guest').notNull(),settings:text('settings').notNull(),changed:integer('changed').notNull()},t=>[primaryKey({columns:[t.scope,t.guest]})])
+export const visits=sqliteTable('gari_visits',{scope:text('scope').notNull(),guest:text('guest').notNull(),day:text('day').notNull(),channel:text('channel').notNull(),status:text('status').notNull(),party:integer('party').notNull(),slot:text('slot').notNull()},t=>[primaryKey({columns:[t.scope,t.guest,t.day]})])
+export const reminders=sqliteTable('gari_reminders',{scope:text('scope').notNull(),guest:text('guest').notNull(),due:text('due').notNull(),occasion:text('occasion').notNull(),kind:text('kind').notNull(),state:text('state').notNull()},t=>[primaryKey({columns:[t.scope,t.guest,t.due,t.occasion,t.kind]})])
