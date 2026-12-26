@@ -1,4 +1,3 @@
-// Used only by the self-hosted private Worker. Access to the trial remains separately gated.
 const json=(obj,status=200,headers={})=>Response.json(obj,{status,headers:{'cache-control':'no-store',...headers}})
 const text=new TextEncoder()
 export const digest=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(v))),n=>n.toString(16).padStart(2,'0')).join('')
@@ -7,16 +6,65 @@ const readCookie=(r,k)=>(r.headers.get('cookie')||'').split(';').map(s=>s.trim()
 const cookie=(key,value,ttl)=>key+'='+value+'; Max-Age='+ttl+'; Path=/; HttpOnly; SameSite=Lax; Secure'
 const sessionKey='__Host-gari6',flowKey='__Host-flow6'
 const exec=async(db,sql,...params)=>(await db.batch([db.prepare(sql).bind(...params)]))[0].results
-export const providers=e=>/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(e.SUPABASE_URL||'')&&e.SUPABASE_PUBLISHABLE_KEY?(e.AUTH_METHODS||'').split(',').map(k=>k.trim()).filter(k=>['google','apple','facebook','email','phone'].includes(k)):[]
+export const providers=e=>/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(e.SUPABASE_URL||'')&&e.SUPABASE_PUBLISHABLE_KEY?(e.AUTH_METHODS||'').split(',').map(k=>k.trim()).filter(k=>['google','facebook','email','phone'].includes(k)):[]
+// Session roles are derived from server data only. Rotating STAFF_KEY invalidates staff sessions.
+const staffId=async env=>'staff-'+await digest('staff|'+env.STAFF_KEY)
+async function issue(env,account,seconds){
+ const id=random()
+ await exec(env.DB,'INSERT INTO sessions6 (token,account,expires) VALUES(?,?,?)',await digest(id),account,Date.now()+seconds*1000)
+ return cookie(sessionKey,id,seconds)
+}
 export async function account(req,env){
  const id=readCookie(req,sessionKey)
  if(!id)return null
- const [row]=await exec(env.DB,'SELECT account FROM sessions6 WHERE token=? AND expires>?',await digest(id),Date.now())
- return row?.account||null
+ const [row]=await exec(env.DB,`SELECT s.account,p.name,p.provider,p.blocked
+ FROM sessions6 s LEFT JOIN people7 p ON s.account=p.account WHERE s.token=? AND s.expires>?`,await digest(id),Date.now())
+ if(!row||row.blocked)return null
+ if(row.account.startsWith('staff-'))return env.STAFF_KEY&&row.account===await staffId(env)?{staff:true}:null
+ if(!row.provider)return null
+ return row
+}
+async function remember(env,id,name,provider,email=null,phone=null){
+ const now=Date.now()
+ const [r]=await exec(env.DB,`INSERT INTO people7 (account,name,provider,email,phone,joined,last_login)
+ VALUES(?,?,?,?,?,?,?) ON CONFLICT(account) DO UPDATE SET last_login=excluded.last_login,
+ email=excluded.email,phone=excluded.phone,provider=excluded.provider
+ WHERE blocked=0 RETURNING account`,id,name,provider,email,phone,now,now)
+ if(!r)throw Error('Disabled')
+}
+export async function visitor(env,name){
+ const id='visit-'+random()
+ await remember(env,id,name,'visitor')
+ return {account:id,name,provider:'visitor',cookie:await issue(env,id,86400)}
+}
+export const displayName=s=>typeof s==='string'?s.replace(/[<>\x00-\x1f]/g,'').trim().slice(0,60):''
+async function signIn(req,env,path){
+ const fail=()=>json({error:'access'},401)
+ if(!await limit(req,env,path,path==='/auth/staff'?6:10))return json({},429)
+ const data=await req.json()
+ let id,code
+ if(path==='/auth/staff'){
+  if(!env.STAFF_KEY||env.STAFF_KEY.length<32||env.STAFF_KEY===env.GUEST_KEY||data.username!=='nello'||typeof data.password!=='string')return fail()
+  const key=await crypto.subtle.importKey('raw',crypto.getRandomValues(new Uint8Array(32)),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+  if(!await crypto.subtle.verify('HMAC',key,await crypto.subtle.sign('HMAC',key,text.encode(env.STAFF_KEY)),text.encode(data.password)))return fail()
+  id=await staffId(env)
+ }else if(path==='/auth/register'){
+  const name=displayName(data.name)
+  if(!name)return fail()
+  code=crypto.randomUUID().replaceAll('-','')
+  id='card-'+await digest(code)
+  await remember(env,id,name,'gari')
+ }else{
+  if(typeof data.code!=='string'||!/^[0-9a-f]{32}$/.test(data.code))return fail()
+  id='card-'+await digest(data.code)
+  const [row]=await exec(env.DB,'UPDATE people7 SET last_login=? WHERE account=? AND blocked=0 RETURNING account',Date.now(),id)
+  if(!row)return fail()
+ }
+ return json({ok:true,code},200,{'Set-Cookie':await issue(env,id,28800)})
 }
 export async function limit(req,env,action,n){
  const window=Math.floor(Date.now()/900000),ip=req.headers.get('CF-Connecting-IP')||'trial'
- const key=await digest(env.GUEST_KEY+'|'+window+'|'+ip+'|'+action)
+ const key=await digest((env.STAFF_KEY||env.GUEST_KEY||'pilot')+'|'+window+'|'+ip+'|'+action)
  const [row]=await exec(env.DB,'INSERT INTO limits6 (key,hits,expires) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET hits=hits+1 RETURNING hits',key,(window+1)*900000)
  return row.hits<=n
 }
@@ -29,9 +77,12 @@ async function newSession(env,tok){
  if(!tok?.access_token)throw Error()
  const u=await authAPI(env,'user',null,tok.access_token)
  if(!u.id||!(u.phone_confirmed_at||u.email_confirmed_at))throw Error()
- const id=random(),ttl=Math.min(3600,Number(tok.expires_in)||3600)
- await exec(env.DB,'INSERT INTO sessions6 (token,account,expires) VALUES(?,?,?)',await digest(id),'member-'+await digest('gari|'+u.id),Date.now()+ttl*1000)
- return cookie(sessionKey,id,ttl)
+ const id='member-'+await digest('gari|'+u.id)
+ const method=u.app_metadata?.provider
+ const provider=['google','facebook','phone','email'].includes(method)?method:(u.phone_confirmed_at?'phone':'email')
+ await remember(env,id,displayName(u.user_metadata?.full_name||u.user_metadata?.name)||'Gari '+id.slice(-6),provider,
+  u.email_confirmed_at&&u.email?String(u.email).slice(0,180):null,u.phone_confirmed_at&&u.phone?String(u.phone).slice(0,30):null)
+ return issue(env,id,Math.min(3600,Number(tok.expires_in)||3600))
 }
 function redirect(url,cookies=[]){
  const headers=new Headers({location:url,'cache-control':'no-store','referrer-policy':'no-referrer'})
@@ -42,13 +93,14 @@ export async function auth(req,env,url){
  const path=url.pathname,available=providers(env)
  const fail=()=>json({error:'unavailable'},400)
  try{
+ if(req.method==='POST'&&['/auth/staff','/auth/register','/auth/card'].includes(path))return await signIn(req,env,path)
  if(path==='/auth/logout'&&req.method==='POST'){
  await exec(env.DB,'DELETE FROM sessions6 WHERE token=?',await digest(readCookie(req,sessionKey)||''))
  return json({ok:true},200,{'Set-Cookie':cookie(sessionKey,'',0)})
  }
  if(path==='/auth/start'&&req.method==='GET'){
  const p=url.searchParams.get('provider')
- if(!available.includes(p)||!['google','apple','facebook'].includes(p))return fail()
+ if(!available.includes(p)||!['google','facebook'].includes(p))return fail()
  const verifier=random(),challenge=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(verifier))))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
  const q=new URLSearchParams({provider:p,redirect_to:url.origin+'/auth/callback',code_challenge:challenge,code_challenge_method:'s256'})
  return redirect(env.SUPABASE_URL+'/auth/v1/authorize?'+q,[cookie(flowKey,verifier,600)])

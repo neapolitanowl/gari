@@ -67,6 +67,7 @@ function pastDishes(){
  show(T.returnBtn,`<p>${items.length?T.oldMenu:T.nothing}</p><form id="watches" onsubmit="event.preventDefault();saveWatches(this)">${items.map(i=>`<label class="tick line"><input type="checkbox" name="watch" value="${i.id}" ${prefs().watches?.includes(i.id)?'checked':''}>${htmlText(i.name)}</label>`).join('')}${items.length?`<button class="btn">${T.save}</button>`:''}</form>`)
 }
 async function saveWatches(f){
+ if(state4.pilot&&!state4.signedIn&&!state4.staff)return profile()
  const ok=await sync4({op:'prefs',prefs:{...prefs(),lang,watches:new FormData(f).getAll('watch')}})
  if(ok){render();show(T.returnBtn,`<p>${prefs().watches?.length?T.saved:'✓'}</p>${selectedDishes()}${button(T.close,'dlg.close()')}`)}else show(T.returnBtn,T.nosave)
 }

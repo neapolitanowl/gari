@@ -53,14 +53,16 @@ async function records(req,env){
  if(!['Marco','Anna','Yuki'].includes(who))return json({},400)
  const prep=(sql,...args)=>env.DB.prepare(sql).bind(uid,env.ACCOUNT||'demo-'+who.toLowerCase(),...args)
  const get=async()=>{const [p,v]=await env.DB.batch([prep('SELECT settings FROM gari_guests WHERE scope=? AND guest=?'),prep('SELECT day,channel,status,party,slot FROM gari_visits WHERE scope=? AND guest=? ORDER BY day DESC LIMIT 100')]);return {prefs:p.results[0]?JSON.parse(p.results[0].settings):null,visits:v.results}}
- const staff=env.PILOT_ROLE!=='guest'
+ const staff=env.PILOT_ROLE!=='guest'&&!env.PUBLIC_VIEW
  const bsql=(sql,...args)=>env.DB.prepare(sql).bind(uid,'sala',...args)
  const board=async()=>{
   const [r]=await env.DB.batch([bsql('SELECT settings FROM gari_guests WHERE scope=? AND guest=?')])
   return r.results.length?JSON.parse(r.results[0].settings):{version:0,closed:[],items:[{id:'dish',name:'Ramen con gallo affumicato e gamberone',price:'24'},{id:'dish2',name:'Polpo affumicato e confettura di rose',price:''},{id:'tarallo',name:'Tarallalero',price:''},{id:'furai',name:'Mozzarella furai',price:''}]}
  }
  const response=async()=>{
- const info=await get(),data=await board()
+ const data=await board()
+ if(env.PUBLIC_VIEW)return json({board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
+ const info=await get()
  let admin
  if(staff){
  const [people,bookings]=await env.DB.batch([env.DB.prepare("SELECT guest,settings FROM gari_guests WHERE scope=? AND guest != 'sala'").bind(uid),env.DB.prepare("SELECT * FROM gari_visits WHERE scope=? AND day>=? ORDER BY day,slot LIMIT 60").bind(uid,today)])
@@ -68,9 +70,10 @@ async function records(req,env){
  const name=k=>({ 'demo-marco':'Marco','demo-anna':'Anna','demo-yuki':'Yuki' }[k]||'Gari '+k.slice(-6))
  admin={notices:bookings.results.map(v=>bookingText(name(v.guest),v,map[v.guest])),watched:Object.fromEntries(data.items.map(i=>[i.id,Object.keys(map).filter(k=>map[k].watches?.includes(i.id)).map(name)]))}
  }
- return json({...info,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT,alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
+ return json({...info,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
  }
  if(req.method==='GET')return response()
+ if(env.PUBLIC_VIEW)return json({},403)
  if(req.method!=='POST'||req.headers.get('content-type')!=='application/json'||req.headers.get('x-gari')!=='demo')return json({},403)
  const body=await req.text();if(body.length>10000)return json({},413)
  let a;try{a=JSON.parse(body)}catch{return json({},400)}
@@ -110,6 +113,7 @@ async function records(req,env){
  return response()
  }
  if(a?.op==='reset'){
+ if(!staff&&env.ACCOUNT)return json({},403)
  await env.DB.batch(['gari_guests','gari_visits','gari_reminders'].map(t=>prep('DELETE FROM '+t+' WHERE scope=? AND guest=?')))
  return response()
  }else if(a?.op==='prefs'){
@@ -120,7 +124,7 @@ async function records(req,env){
  if(!staff&&(channel!=='web'||!['pending','waiting','cancelled','done'].includes(status)||day<today))return json({},403)
  const existing=visits.find(v=>v.day===day)
  if(!staff&&existing&&existing.status!=='cancelled'&&status!=='cancelled')return json({},409)
- if(!staff&&status==='cancelled'&&(!existing||existing.channel!=='web'||existing.party!==party||existing.slot!==slot))return json({},403)
+ if(!staff&&status==='cancelled'&&(!existing||!['pending','waiting','done'].includes(existing.status)||existing.channel!=='web'||existing.party!==party||existing.slot!==slot))return json({},403)
  if(['done','pending','waiting'].includes(status)&&(await board()).closed.includes(day))return json({},409)
  if(!isDate(day)||!['phone','web'].includes(channel)||!['visited','done','waiting','pending','cancelled','missed'].includes(status)||!Number.isInteger(party)||party<1||party>8||!/^2[0-2]:(00|30)$/.test(slot)||(['visited','missed'].includes(status)&&day>today))return json({},400)
  visits=[{day,channel,status,party,slot},...visits.filter(v=>v.day!==day)]

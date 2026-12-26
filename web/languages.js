@@ -1,4 +1,4 @@
-const words=`demo|Prova privata · Dati fittizi, nessun tavolo reale|Private trial · Sample data, no real bookings|Privater Test · Testdaten, keine echten Buchungen|Prueba privada · Datos de ejemplo, sin reservas reales|Test privé · Données fictives, aucune réservation réelle
+const words=`demo|Anteprima · Nessun tavolo reale|Preview · No real bookings|Vorschau · Keine echte Reservierung|Prueba · Sin reservas reales|Aperçu · Aucune réservation réelle
 book|Prenota|Book|Reservieren|Reservar|Réserver
 menu|La lavagna|The menu|Speisekarte|La pizarra|L’ardoise
 profile|Il mio Gari|My Gari|Mein Gari|Mi Gari|Mon Gari
@@ -28,16 +28,15 @@ sample|Simula la verifica del numero di Marco. Nessun dato personale richiesto.|
 verify|Conferma via WhatsApp|Confirm via WhatsApp|Per WhatsApp bestätigen|Confirmar por WhatsApp|Confirmer sur WhatsApp
 sms|Usa un codice SMS|Use an SMS code|SMS-Code verwenden|Usar código SMS|Utiliser un code SMS
 call|Chiedi una richiamata|Request a call back|Rückruf anfordern|Solicitar una llamada|Demander un rappel
-pending|Richiamata richiesta. Il tavolo resta da confermare.|Call requested. Your table still needs confirmation.|Rückruf angefordert. Der Tisch ist noch nicht bestätigt.|Llamada solicitada. La mesa sigue sin confirmar.|Rappel demandé. La table reste à confirmer.
+pending|Richiesta in verifica. Il tavolo resta da confermare.|Your request is pending confirmation.|Deine Anfrage wartet auf Bestätigung.|Solicitud pendiente de confirmación.|Ta demande est en attente de confirmation.
 busy|Per questo turno la sala ti richiamerà prima di confermare. Nessuna caparra.|The team will call before confirming this slot. No deposit.|Das Team ruft vor der Bestätigung an. Keine Anzahlung.|Te llamaremos antes de confirmar este turno. Sin depósito.|Nous vous rappellerons avant de confirmer ce créneau. Sans acompte.
 later|Il giorno della cena ti chiederemo di riconfermare.|We’ll ask you to reconfirm on the day.|Am selben Tag bitten wir um erneute Bestätigung.|Te pediremos que reconfirmes el mismo día.|Le jour même, nous vous demanderons de reconfirmer.
 done|Tavolo confermato|Table confirmed|Tisch bestätigt|Mesa confirmada|Table confirmée
-waiting|Sei in lista. Ti avvisiamo se si libera un tavolo. Hai 10 minuti per accettare.|You’re on the list. If a table opens up, you’ll have 10 minutes to accept.|Du stehst auf der Warteliste. Wird ein Tisch frei, hast du 10 Minuten Zeit.|Estás en lista. Si queda una mesa libre, tendrás 10 minutos para aceptar.|Vous êtes sur liste d’attente. Si une table se libère, vous aurez 10 minutes pour accepter.
+waiting|In lista di attesa · Prova|On the waiting list · Preview|Auf der Warteliste · Vorschau|En lista de espera · Prueba|Sur liste d’attente · Aperçu
 cancel|Annulla la richiesta|Cancel request|Anfrage stornieren|Cancelar solicitud|Annuler la demande
 remove|Disattiva avviso|Turn off alert|Hinweis abbestellen|Desactivar aviso|Désactiver l’alerte
 once|Un solo avviso al numero di prova per questo piatto. Puoi disattivarlo da Il mio Gari.|One alert for this dish to the sample number. Turn it off in My Gari.|Eine Nachricht an die Beispielnummer für dieses Gericht. Unter Mein Gari abbestellbar.|Un aviso al número de prueba para este plato. Desactívalo en Mi Gari.|Une alerte au numéro de démonstration pour ce plat. Désactivation dans Mon Gari.
 saved|Avviso attivo|Alert set|Hinweis aktiviert|Aviso activado|Alerte activée
-guest|Puoi prenotare anche senza account. Accesso futuro con Google, Apple o Facebook.|Book as a guest. Optional Google, Apple or Facebook sign-in is planned.|Ohne Konto buchen. Später optional mit Google, Apple oder Facebook anmelden.|Reserva sin cuenta. Más adelante podrás acceder con Google, Apple o Facebook.|Réservation sans compte. Connexion facultative prévue avec Google, Apple ou Facebook.
 promo|Inviti via WhatsApp, massimo uno al mese|WhatsApp invitations, once a month at most|WhatsApp-Einladungen, höchstens einmal im Monat|Invitaciones por WhatsApp, máximo una al mes|Invitations WhatsApp, une par mois au maximum
 tailor|Usa le mie visite per personalizzare gli inviti|Use my visits to personalise invitations|Meine Besuche für passende Einladungen nutzen|Personalizar invitaciones según mis visitas|Personnaliser les invitations selon mes visites
 birthday|Compleanno|Birthday|Geburtstag|Cumpleaños|Anniversaire
