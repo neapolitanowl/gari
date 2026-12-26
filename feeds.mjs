@@ -1,0 +1,83 @@
+// Only authorised restaurant accounts and operator-approved syndication feeds.
+const clean=(x,n=220)=>typeof x==='string'?x.replace(/\s+/g,' ').trim().slice(0,n):''
+function link(s,domains=[]){
+ try{const u=new URL(s)
+ if(u.protocol==='https:'&&!u.username&&!u.password&&(!domains.length||domains.some(d=>u.hostname===d||u.hostname.endsWith('.'+d))))return u.href
+ }catch{}
+ return ''
+}
+async function data(url,headers={},options={}){
+ const res=await fetch(url,{headers,redirect:'error',signal:AbortSignal.timeout(9000),...options})
+ if(!res.ok)throw Error('Provider refused')
+ const txt=await res.text();if(txt.length>500000)throw Error('Response too large')
+ return JSON.parse(txt)
+}
+export function interesting(posts,source,mode='keywords'){
+ const allowed=/ramen|raviol|degustaz|evento|lavagna|piatt|festa|menu|menù|roll|special|vino|novit|orari|apert|chius|prenota|#gariweb/i
+ return posts.slice(0,18).flatMap(p=>{
+ const body=clean(p.caption||p.message)
+ const fb=source==='Facebook'
+ const url=link(p.permalink||p.permalink_url,fb?['facebook.com']:['instagram.com'])
+ if(!url||!body||/#nosito\b/i.test(body)||!(mode==='tag'?/#gariweb\b/i:allowed).test(body))return []
+ const image=link(p.full_picture||p.thumbnail_url||(p.media_type!=='VIDEO'&&p.media_url),['fbcdn.net','cdninstagram.com','instagram.com','facebook.com','fbsbx.com'])
+ const date=clean(p.timestamp||p.created_time,10)
+ return [{where:source,text:{it:body},date,url,image}]
+ }).slice(0,4)
+}
+function multilingual(o,max){
+ if(typeof o==='string')return {it:clean(o,max)}
+ return Object.fromEntries(['it','en','de','es','fr'].map(k=>[k,clean(o?.[k],max)]))
+}
+export function curate(entries){
+ return entries.slice(0,80).filter(x=>x.approved===true&&['article','review'].includes(x.kind)&&link(x.url))
+ .map(x=>({kind:x.kind,text:multilingual(x.text,x.kind==='review'?115:350),title:multilingual(x.title,85),who:clean(x.who,65),where:clean(x.where,48),url:link(x.url),date:clean(x.date,10),score:(x.funny===true?4:0)+(x.featured===true?8:0)+Math.min(5,Number(x.rating)||0)}))
+ .filter(x=>x.where&&x.text.it&&(x.kind==='article'?x.title.it:x.who))
+ .sort((a,b)=>b.score-a.score||b.date.localeCompare(a.date)).slice(0,15)
+}
+export async function translate(rows,env,previous){
+ if(!env.DEEPL_KEY)return
+ for(const r of rows){
+ const old=previous.find(x=>x.url===r.url&&x.text?.it===r.text.it&&x.title?.it===r.title?.it)
+ if(old)for(const key of ['text','title'])if(r[key])for(const lang of ['en','de','es','fr'])r[key][lang]||=old[key]?.[lang]||''
+ }
+ for(const [lang,target_lang] of [['en','EN-GB'],['de','DE'],['es','ES'],['fr','FR']]){
+ const fields=rows.flatMap(r=>[r.text,r.title]).filter(t=>t?.it&&!t[lang])
+ if(!fields.length)continue
+ try{
+ const result=await data('https://api-free.deepl.com/v2/translate',{'Authorization':'DeepL-Auth-Key '+env.DEEPL_KEY,'content-type':'application/json'},{method:'POST',body:JSON.stringify({text:fields.map(t=>t.it),source_lang:'IT',target_lang})})
+ fields.forEach((t,i)=>t[lang]=clean(result.translations[i]?.text,450))
+ }catch{/* Untranslated original remains visible. */}
+ }
+}
+const getRows=async env=>(await env.DB.batch([env.DB.prepare('SELECT * FROM sources6 WHERE updated>?').bind(Date.now()-48*3600000)]))[0].results
+export async function refresh(env){
+ const version=/^v\d+\.0$/.test(env.GRAPH_VERSION||'')?env.GRAPH_VERSION:'v25.0'
+ const tasks=[]
+ if(env.IG_TOKEN&&/^\d+$/.test(env.IG_ID))tasks.push(['Instagram',async()=>interesting((await data('https://graph.instagram.com/'+version+'/'+env.IG_ID+'/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=12',{Authorization:'Bearer '+env.IG_TOKEN})).data,'Instagram',env.SOCIAL_MODE)])
+ if(env.FB_TOKEN&&/^\d+$/.test(env.FB_PAGE_ID))tasks.push(['Facebook',async()=>interesting((await data('https://graph.facebook.com/'+version+'/'+env.FB_PAGE_ID+'/posts?fields=message,created_time,full_picture,permalink_url&limit=12',{Authorization:'Bearer '+env.FB_TOKEN})).data,'Facebook',env.SOCIAL_MODE)])
+ if(link(env.EDITORIAL_URL))tasks.push(['editorial',async()=>curate((await data(env.EDITORIAL_URL,env.EDITORIAL_TOKEN?{Authorization:'Bearer '+env.EDITORIAL_TOKEN}:{})).entries)])
+ const old=await getRows(env),report={}
+ for(const [name,read] of tasks){
+ try{
+ const result=await read()
+ await translate(result,env,JSON.parse(old.find(x=>x.source===name)?.payload||'[]'))
+ await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO sources6 (source,payload,updated) VALUES(?,?,?)').bind(name,JSON.stringify(result),Date.now())])
+ report[name]=result.length
+ }catch{report[name]='errore'}
+ }
+ return report
+}
+export async function content(env){
+ const enabled=new Set([env.IG_TOKEN?'Instagram':'',env.FB_TOKEN?'Facebook':'',env.EDITORIAL_URL?'editorial':''])
+ const rows=(await getRows(env)).filter(x=>enabled.has(x.source)).flatMap(x=>JSON.parse(x.payload))
+ const seen=new Set()
+ const posts=rows.filter(r=>!r.kind).sort((a,b)=>b.date.localeCompare(a.date)).filter(x=>{
+ const key=x.text.it.toLowerCase().slice(0,55);if(seen.has(key))return false;seen.add(key);return true
+ })
+ return {posts,reviews:rows.filter(x=>x.kind==='review'),press:rows.filter(x=>x.kind==='article'),google:!!(env.PLACES_KEY&&env.PLACE_ID)}
+}
+export async function googleReviews(env,lang){
+ if(!env.PLACES_KEY||!env.PLACE_ID||!['it','en','de','es','fr'].includes(lang))throw Error()
+ const result=await data('https://places.googleapis.com/v1/places/'+encodeURIComponent(env.PLACE_ID)+'?languageCode='+lang,{'X-Goog-Api-Key':env.PLACES_KEY,'X-Goog-FieldMask':'reviews,googleMapsUri,attributions'})
+ return {url:link(result.googleMapsUri),attributions:result.attributions||[],reviews:result.reviews||[]}
+}

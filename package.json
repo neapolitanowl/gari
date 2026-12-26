@@ -1,0 +1,14 @@
+{
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "node build.mjs",
+    "db:generate": "drizzle-kit generate",
+    "test": "node build.mjs && node test.mjs && node qa.mjs && node check.mjs",
+    "deploy:pilot": "node build.mjs && npx wrangler@4 deploy"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.10",
+    "drizzle-orm": "0.45.2"
+  }
+}
