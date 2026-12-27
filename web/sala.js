@@ -24,15 +24,16 @@ function paint7(){
   ['Confermate',active.filter(v=>v.status==='done').length],
   ['Coperti confermati',covers7(active.filter(v=>v.status==='done'))],
   ['In lista',active.filter(v=>v.status==='waiting').length]]
- const tabs=[['day','Calendario'],['all','Prenotazioni'],['report','Andamento'],['users','Ospiti']]
+ const tabs=[['day','Calendario'],['all','Prenotazioni'],['menu','Lavagna e prezzi'],['users','Ospiti'],['report','Andamento'],['setup','Servizi']]
  show('La sala di Nello',`<div class="desk7">
-  <div class="toolbar7">${button('Lavagna e strumenti','refreshOwner()','mini7')}${button('Aggiorna','dashboard7()','mini7')}${button('Esci','logout6()','mini7')}</div>
+  <div class="toolbar7">${button('Guida e strumenti','refreshOwner()','mini7')}${button('Aggiorna','dashboard7()','mini7')}${button('Esci','logout6()','mini7')}</div>
   <small>Da oggi in poi · dati di prova</small>
   <div class="metrics7">${metrics.map(([l,n])=>`<div><strong>${n}</strong>${l}</div>`).join('')}</div>
   <div class="tabs7">${tabs.map(([id,t])=>button(t,"section7='"+id+"';paint7()",section7===id?'on7':'')).join('')}</div>
   ${sala7.limited?'<p>Vista limitata ai 2.000 profili più recenti e alle ultime 5.000 prenotazioni.</p>':''}
   <div role="status">${alert7}</div>
-  ${section7==='day'?month7():section7==='report'?charts7():section7==='users'?directory7(people.length):list7()}
+  ${['day','all'].includes(section7)?manual8():''}
+  ${section7==='menu'?menu8():section7==='setup'?setup8():section7==='day'?month7():section7==='report'?charts7():section7==='users'?directory7(people.length):list7()}
  </div>`,true)
  alert7=''
 }
@@ -61,7 +62,7 @@ function booking7(v){
  const words={done:'Conferma',waiting:'Metti in lista',cancelled:'Annulla',visited:'Presente',missed:'Assente'}
  return `<div class="booking7"><span class="status7 ${v.status}">${labels7[v.status]}</span>
  <b>${v.slot} · ${v.party} coperti</b><br>${it7(v.day,{dateStyle:'short'})} · ${v.channel==='web'?'Sito':'Telefono'}
- <div>${escapeText(person.name)} ${person.blocked?'· Sospeso':''}</div>
+ <div>${escapeText(person.name)} ${person.blocked?'· Sospeso':''}</div>${contacts8(v,i)}
  <div class="toolbar7">${actions.map(a=>button(words[a],"transition7("+i+",'"+a+"')","mini7")).join('')}</div></div>`
 }
 function transition7(i,status){
@@ -92,24 +93,25 @@ function charts7(){
  <p>Telefono · ${rows.filter(v=>v.channel==='phone').length} &nbsp; Sito · ${rows.filter(v=>v.channel==='web').length}</p></div></div>`
 }
 function directory7(count){
- return `<label>Cerca tra gli ospiti · ${count} profili registrati<input class="field4" type="search" placeholder="Nome, telefono o email" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
+ return `<label>Cerca tra gli ospiti · Account registrati: ${count}<input class="field4" type="search" placeholder="Nome, telefono o email" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
  <div id="guests7">${guests7('')}</div>`
 }
 function guests7(q){
  const e=escapeText
  return sala7.users.map((u,i)=>{
-  if(![u.name,u.phone,u.email].join(' ').toLowerCase().includes(q.trim().toLowerCase()))return ''
+  const searchable=[u.name,u.phone,u.email,...(u.contacts||[]).flatMap(c=>[c.phone,c.email])].join(' ').toLowerCase()
+  if(!searchable.includes(q.trim().toLowerCase())&&!(q.replace(/\D/g,'').length>=4&&searchable.replace(/\D/g,'').includes(q.replace(/\D/g,''))))return ''
   const history=sala7.visits.filter(v=>v.guest===u.account)
   const field=(label,value)=>value?'<div><b>'+label+'</b> · '+e(value)+'</div>':''
   const dates=(u.dates||[]).map(d=>d.date+' · '+typeLabel(d.type)).join(', ')
   const watches=(state4.board?.items||[]).filter(d=>u.watches?.includes(d.id)).map(d=>d.name).join(', ')
   return `<details><summary>${e(u.name)} · ${source7[u.provider]||'Gari'} ${u.blocked?' · Sospeso':''}</summary>
   ${field('Email',u.email)}${field('Telefono',u.phone)}${field('Lingua',u.lang)}
-  ${field('Iscrizione',u.joined&&new Date(u.joined).toLocaleDateString('it-IT'))}
-  ${field('Ultimo accesso',u.last_login&&new Date(u.last_login).toLocaleDateString('it-IT'))}
+  ${field(u.provider==='visitor'?'Scheda creata':'Iscrizione',u.joined&&new Date(u.joined).toLocaleDateString('it-IT'))}
+  ${field('Ultimo accesso',u.provider!=='visitor'&&u.last_login&&new Date(u.last_login).toLocaleDateString('it-IT'))}
   ${field('Date condivise',dates)}${field('Piatti richiesti',watches)}
   <p>Inviti · ${u.offers?'Sì':'No'} &nbsp; Auguri · ${u.greetings?'Sì':'No'}</p>
-  <b>${history.length} prenotazioni · ${history.filter(v=>v.status==='visited').length} presenze · ${history.filter(v=>v.status==='missed').length} assenze</b>
+  <b>Prenotazioni ${history.length} · ${history.filter(v=>v.status==='visited').length} presenze · ${history.filter(v=>v.status==='missed').length} assenze</b>
   ${history.map(booking7).join('')}
   ${u.joined&&u.provider!=='visitor'?button(u.blocked?'Riattiva profilo':'Sospendi profilo','block7('+i+')','outline'):''}</details>`
  }).join('')||'<p>Nessun ospite trovato.</p>'

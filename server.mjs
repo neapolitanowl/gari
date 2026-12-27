@@ -61,7 +61,7 @@ async function records(req,env){
  }
  const response=async()=>{
  const data=await board()
- if(env.PUBLIC_VIEW)return json({board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
+ if(env.PUBLIC_VIEW)return json({staticMap:!!env.STATIC_MAP,board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
  const info=await get()
  let admin
  if(staff){
@@ -70,7 +70,7 @@ async function records(req,env){
  const name=k=>({ 'demo-marco':'Marco','demo-anna':'Anna','demo-yuki':'Yuki' }[k]||'Gari '+k.slice(-6))
  admin={notices:bookings.results.map(v=>bookingText(name(v.guest),v,map[v.guest])),watched:Object.fromEntries(data.items.map(i=>[i.id,Object.keys(map).filter(k=>map[k].watches?.includes(i.id)).map(name)]))}
  }
- return json({...info,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
+ return json({...info,staticMap:!!env.STATIC_MAP,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,verified:env.VERIFIED,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
  }
  if(req.method==='GET')return response()
  if(env.PUBLIC_VIEW)return json({},403)
@@ -97,6 +97,10 @@ async function records(req,env){
  const t=Object.fromEntries(['it','en','es','fr','de'].map(k=>[k,typeof e.text[k]==='string'?e.text[k].trim().slice(0,115):'']))
  data.editorial=[{kind:e.kind,who:e.who.slice(0,70),where:e.where.slice(0,50),title:Object.fromEntries(['it','en','de','es','fr'].map(k=>[k,(k==='it'?e.who:typeof e.title?.[k]==='string'?e.title[k]:'').slice(0,80)])),date:today,text:t,url:e.url},...(data.editorial||[])].slice(0,12)
  }else if(a.action==='unpublish'&&Number.isInteger(a.index)){data.editorial?.splice(a.index,1)
+ }else if(a.action==='edit'){
+ const item=data.items.find(i=>i.id===a.id)
+ if(!item||typeof a.name!=='string'||!a.name.trim()||a.name.length>85||typeof a.price!=='string'||!/^\d{1,3}([.,]\d{1,2})?$/.test(a.price)||data.items.some(i=>i!==item&&i.name.toLowerCase()===a.name.trim().toLowerCase()))return json({},400)
+ Object.assign(item,{name:a.name.trim(),price:a.price.replace(',','.'),description:String(a.description||'').trim().slice(0,165),active:!!a.active,cycle:(item.cycle||0)+(!item.active&&a.active?1:0)})
  }else if(a.action==='sample'){data.hideSample=!data.hideSample}
  else if(a.action==='dish'){
  const name=typeof a.name==='string'?a.name.trim():''
@@ -104,7 +108,7 @@ async function records(req,env){
  const old=data.items.find(i=>i.id===a.id||i.name.toLowerCase()===name.toLowerCase())
  const description=typeof a.description==='string'?a.description.trim().slice(0,165):old?.description||''
  if(old)Object.assign(old,{description,price:a.price,active:!!a.active,cycle:(old.cycle||0)+(!old.active&&a.active?1:0)})
- else if(data.items.length<50)data.items.unshift({id:crypto.randomUUID(),name,description,price:a.price,active:true,cycle:1})
+ else if(data.items.length<50)data.items.unshift({id:crypto.randomUUID(),name,description,price:a.price.replace(',','.'),active:a.active!==false,cycle:1})
  else return json({},400)
  }else return json({},400)
  const previous=data.version;data.version++
@@ -127,6 +131,13 @@ async function records(req,env){
  if(!staff&&status==='cancelled'&&(!existing||!['pending','waiting','done'].includes(existing.status)||existing.channel!=='web'||existing.party!==party||existing.slot!==slot))return json({},403)
  if(['done','pending','waiting'].includes(status)&&(await board()).closed.includes(day))return json({},409)
  if(!isDate(day)||!['phone','web'].includes(channel)||!['visited','done','waiting','pending','cancelled','missed'].includes(status)||!Number.isInteger(party)||party<1||party>8||!/^2[0-2]:(00|30)$/.test(slot)||(['visited','missed'].includes(status)&&day>today))return json({},400)
+ if(env.VISITOR_OPS)ops.push(...env.VISITOR_OPS)
+ if(env.CONTACT){
+  const c=env.CONTACT
+  ops.push(env.DB.prepare(`INSERT OR REPLACE INTO contacts8
+   (account,day,phone,email,phone_ok,email_ok,created,language,country,browser,platform,referral)
+   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(env.ACCOUNT,day,c.phone,c.email,c.phone_ok,c.email_ok,Date.now(),c.language,c.country,c.browser,c.platform,c.referral))
+ }
  visits=[{day,channel,status,party,slot},...visits.filter(v=>v.day!==day)]
  ops.push(prep('INSERT OR REPLACE INTO gari_visits (scope,guest,day,channel,status,party,slot) VALUES(?,?,?,?,?,?,?)',day,channel,status,party,slot))
  }else return json({},400)
@@ -140,7 +151,7 @@ export default {async fetch(req,env){
  if(path==='/api/guest')return records(req,env)
  const file=path==='/'?'index.html':path.slice(1)
  if(!Object.hasOwn(assets,file))return new Response('404',{status:404})
- const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8',webp:'image/webp',png:'image/png',jpg:'image/jpeg',woff:'font/woff',txt:'text/plain'}[file.split('.').pop()]
+ const mime={html:'text/html; charset=utf-8',css:'text/css',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',webp:'image/webp',png:'image/png',jpg:'image/jpeg',woff:'font/woff',txt:'text/plain'}[file.split('.').pop()]
  return new Response(Uint8Array.from(atob(assets[file]),c=>c.charCodeAt(0)),{headers:{'content-type':mime,'cache-control':'private, max-age=0, must-revalidate','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow'}})
 }}
 

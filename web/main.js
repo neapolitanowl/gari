@@ -8,10 +8,10 @@ function render(l=lang){
  lang=l;document.documentElement.lang=l;T=Object.fromEntries(words.map(a=>[a[0],a[langs.indexOf(l)+1]]))
  const menu=['#lavagna','#ritorni'].includes(location.hash)
  rootEl.innerHTML=`<div class="notice">${T.demo}</div><header><a href="#home"><img src="mark.png" alt="Gari Osteria Giappoletana"></a>
- <nav><a href="#lavagna" class="board-link">${T.menu}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
+ <nav><a href="#home" ${(!location.hash||location.hash==='#home')?'aria-current="page"':''}>${L('Home','Home','Startseite','Inicio','Accueil')}</a><a href="#lavagna" ${menu?'aria-current="page"':''}>${T.menu}</a><a href="#chi-siamo" ${location.hash==='#chi-siamo'?'aria-current="page"':''}>${T.about8}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
  <div class="actions">${topAccount()}${button(T.book,"calendar()","reserve")}
  <select aria-label="Lingua / Language" onchange="render(this.value)">${langs.map(k=>`<option value="${k}" ${lang===k?'selected':''}>${k.toUpperCase()}</option>`).join('')}</select></div></header>
- <main>${menu?menuBoard():navHome()}</main>
+ <main>${menu?menuBoard():location.hash==='#chi-siamo'?newspaper8():navHome()}</main>
  <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.staff?button(T.guide,"refreshOwner()",""):""}</footer>${banner()}`
 }
 function show(title,body,ownerMode=false){

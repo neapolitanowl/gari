@@ -28,6 +28,7 @@ export async function trial(req,env,user,url,body){
  }
  if(p==='/trial/refresh'&&req.method==='POST'&&await limit(req,env,'refresh',3))return json(await refresh(env))
  if(p==='/trial/test'&&req.method==='POST'&&channels(env).some(x=>x.id===body?.channel)&&body.confirm===true&&typeof body.body==='string'&&body.body.startsWith('[PROVA GARI] ')&&body.body.length<375){
+ if(body.channel!=='email'&&String(body.destination||'').replace(/[\s().-]/g,'')!==env.TEST_MOBILE)return json({},422)
  if(!await limit(req,env,'send',3))return json({},429)
  return json(await deliver(body.channel,body.body,env))
  }

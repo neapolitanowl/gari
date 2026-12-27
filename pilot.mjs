@@ -1,6 +1,8 @@
 import {account,auth,providers,purge,limit,visitor,displayName} from './account.mjs'
 import {refresh,translate} from './feeds.mjs'
 import {trial} from './trial.mjs'
+import {contact} from './contacts.mjs'
+import {route8} from './travel.mjs'
 import {sala} from './sala.mjs'
 import app,{plan,bookingText} from './dist/server/index.js'
 import {deliver} from './channels.mjs'
@@ -49,6 +51,15 @@ async function handle(req,env,ctx){
  if(path.startsWith('/auth/'))return auth(req,env,url)
  // Serve the menu, artwork, and scripts even when identity services are offline.
  if(!path.startsWith('/api/')&&!path.startsWith('/trial/'))return app.fetch(req,{})
+ if(path==='/api/map'&&!post){
+  if(!env.GOOGLE_STATIC_MAP_KEY||!await limit(req,env,'mapimage',5))return deny(404)
+  const url=new URL('https://maps.googleapis.com/maps/api/staticmap')
+  url.search=new URLSearchParams({markers:'color:red|label:G|40.8627828,14.216701',size:'640x440',zoom:'16',key:env.GOOGLE_STATIC_MAP_KEY})
+  const remote=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5500)})
+  const type=remote.headers.get('content-type')||''
+  if(!remote.ok||!/^image\/(png|jpeg|gif)/.test(type))return deny(502)
+  return new Response(remote.body,{headers:{'content-type':type,'cache-control':'no-store'}})
+ }
  const identity=await account(req,env)
  const user=identity?.staff?'staff':'guest'
  let body,cmd
@@ -58,7 +69,11 @@ async function handle(req,env,ctx){
   try{cmd=JSON.parse(body)}catch{return deny(400)}
   if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))return deny(400)
  }
- if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd):deny()
+ if(path==='/api/route'&&post)return route8(req,env,cmd)
+ if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd,{
+   methods:providers(env),
+   missing:['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','WHATSAPP_FROM','TEST_MOBILE','ALLOW_SEND','ALLOW_LAB'].filter(k=>k.startsWith('ALLOW_')?env[k]!=='YES':!env[k])
+ }):deny()
  if(path.startsWith('/trial/')){
   if(path==='/trial/stats'&&post&&!await limit(req,env,'stats',25))return deny(429)
   return trial(req,env,user,url,cmd)
@@ -67,7 +82,17 @@ async function handle(req,env,ctx){
  headers.delete('authorization')
  headers.delete('cookie')
  headers.set('oai-authenticated-user-id',scope)
- let who=identity
+ let who=identity,details,byStaff=false
+ if(post&&user==='staff'&&cmd.op==='phoneBooking'){
+  const name=displayName(cmd.name)
+  if(!name)return deny(400)
+  try{details=contact(req,null,cmd)}catch{return deny(400)}
+  byStaff=true
+  who=await visitor(env,name,true)
+  cmd={op:'visit',channel:'phone',status:'pending',day:cmd.day,slot:cmd.slot,party:cmd.party}
+  body=JSON.stringify(cmd)
+  url.searchParams.set('demo','Marco')
+ }
  if(user==='guest'){
   url.searchParams.set('demo','Marco')
   if(post){
@@ -78,6 +103,9 @@ async function handle(req,env,ctx){
    if(!['visit','prefs','reset'].includes(cmd.op))return deny()
    if(!await limit(req,env,cmd.op,cmd.op==='visit'?12:45))return deny(429)
    if(cmd.op==='visit'&&!['waiting','pending','cancelled'].includes(cmd.status))return deny()
+   if(cmd.op==='visit'&&cmd.status!=='cancelled'){
+    try{details=contact(req,who,cmd)}catch{return deny(400)}
+   }
    if(!who){
     const name=displayName(cmd.name)
     if(cmd.op!=='visit'||!name||cmd.status==='cancelled'||!/^\d{4}-\d{2}-\d{2}$/.test(cmd.day))return deny(401)
@@ -93,8 +121,9 @@ async function handle(req,env,ctx){
  }
  const input=new Request(url,{method:req.method,headers,body})
  const response=await app.fetch(input,{DB:env.DB,PILOT_ROLE:user,
-  ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',
+  VISITOR_OPS:who?.ops,STATIC_MAP:!!env.GOOGLE_STATIC_MAP_KEY,ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',CONTACT:details,VERIFIED:{phone:who?.phone||'',email:who?.email||''},
   PUBLIC_VIEW:!who,PROVIDERS:user==='guest'?providers(env):[]})
+ if(byStaff)return response.ok?Response.json({ok:true}):response
  if(who?.cookie&&response.ok)response.headers.set('Set-Cookie',who.cookie)
  if(response.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'&&user==='staff'){
   const data=await response.clone().json()

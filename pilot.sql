@@ -10,3 +10,13 @@ CREATE TABLE IF NOT EXISTS people7 (
  blocked INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS sessions6_by_account ON sessions6(account);
+
+CREATE TABLE IF NOT EXISTS contacts8(
+ account TEXT NOT NULL, day TEXT NOT NULL, phone TEXT, email TEXT,
+ phone_ok INTEGER NOT NULL, email_ok INTEGER NOT NULL, checked INTEGER NOT NULL DEFAULT 0,
+ created INTEGER NOT NULL, language TEXT, country TEXT, browser TEXT, platform TEXT, referral TEXT,
+ PRIMARY KEY(account,day)
+);
+CREATE INDEX IF NOT EXISTS contact_phone8 ON contacts8(phone);
+CREATE INDEX IF NOT EXISTS contact_email8 ON contacts8(email);
+CREATE TABLE IF NOT EXISTS geolimit8 (name TEXT PRIMARY KEY, stamp INTEGER NOT NULL);

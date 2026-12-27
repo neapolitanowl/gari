@@ -5,8 +5,8 @@ copied|Invito copiato|Copied|Kopiert|Copiado|Copié
 selectIt|Seleziona e copia il testo sopra.|Select and copy the text above.|Text oben kopieren.|Copia el texto superior.|Copiez le texte ci-dessus.
 card|Scarica cartolina|Save invitation card|Karte speichern|Guardar tarjeta|Enregistrer la carte
 cookies|Privacy e cookie|Privacy and cookies|Datenschutz und Cookies|Privacidad y cookies|Confidentialité et cookies
-note6|Usiamo solo le funzioni necessarie finché non scegli. Puoi attivare separatamente la mappa, le foto social e le statistiche. Puoi cambiare idea in fondo alla pagina.|Only essential features are on. Maps, social photos and statistics are optional. Change your choice in the footer.|Nur notwendige Funktionen sind aktiv. Karten, Social-Media-Fotos und Statistik sind optional. Im Fußbereich ändern.|Solo activamos lo necesario. Mapas, fotos sociales y estadísticas son opcionales. Puedes cambiarlo al pie de página.|Seul le nécessaire est actif. Cartes, photos sociales et statistiques sont facultatives. Modifiez votre choix en bas de page.
-reject|Rifiuta facoltativi|Reject optional|Optionale ablehnen|Rechazar opcionales|Refuser les options
+note6|Usiamo solo le funzioni necessarie finché non scegli. Puoi attivare separatamente la mappa interattiva, le foto social e le statistiche. Puoi cambiare idea in fondo alla pagina.|Only essential features are on. Interactive maps, social photos and statistics are optional. Change your choice in the footer.|Nur notwendige Funktionen sind aktiv. Interaktive Karten, Social-Media-Fotos und Statistik sind optional. Im Fußbereich ändern.|Solo activamos lo necesario. Mapas, fotos sociales y estadísticas son opcionales. Puedes cambiarlo al pie de página.|Seul le nécessaire est actif. Cartes, photos sociales et statistiques sont facultatives. Modifiez votre choix en bas de page.
+reject|Solo necessari|Necessary only|Nur notwendige|Solo necesarias|Nécessaires uniquement
 agree|Accetta tutti|Accept all|Alle akzeptieren|Aceptar todo|Tout accepter
 pref|Personalizza|Customise|Anpassen|Personalizar|Personnaliser
 maps6|Google Maps · Mappa e percorsi|Google Maps · Maps and directions|Google Maps · Karte und Wege|Google Maps · Mapa y rutas|Google Maps · Carte et trajets
@@ -40,19 +40,22 @@ function choose(v){
 }
 function privacyMenu(){
  const explanation=L(
- 'Questo sito di prova salva la scelta per 184 giorni sul dispositivo. Usiamo cookie tecnici per accessi e richieste di prova. La sala vede nome, richieste ed eventuali contatti verificati. Usa dati fittizi. Google e Meta ricevono dati di connessione, incluso l’indirizzo IP, se attivi i contenuti. La posizione si usa solo su richiesta. Con il tuo consenso misuriamo accessi e prenotazioni per Paese, tipo di browser, sistema, fascia dello schermo e provenienza. I conteggi durano al massimo 30 giorni. Nessun profilo del dispositivo. I collegamenti esterni si aprono solo al tocco.',
- 'This pilot remembers your choice on this device for 184 days. Login and trial requests use essential session cookies. Staff can see your name, requests, and any verified contact details. Use test data. Enabling embeds shares connection data, including IP, with Google or Meta. Location is requested only on demand. Optional sign-in and booking counts use country, browser family, OS, screen band and referral category for up to 30 days. No device profiles. External links open on tap.',
- 'Auswahl lokal für 184 Tage. Technische Cookies für Anmeldung und Anfragen. Das Team sieht Namen, Anfragen und bestätigte Kontaktdaten. Nutze Testdaten. Bei Aktivierung erhalten Google oder Meta Verbindungsdaten samt IP. Standort auf Wunsch. Optionale Anmelde- und Buchungsstatistik nach Land, Browser, System, Bildschirmklasse und Herkunft für bis zu 30 Tage. Keine Geräteprofile.',
- 'Tu elección se guarda 184 días en el dispositivo. Cookies técnicas para acceso y solicitudes. El personal ve el nombre, las solicitudes y los contactos verificados. Usa datos de prueba. Al activar los contenidos, Google o Meta reciben datos de conexión e IP. Ubicación solo a petición. Estadísticas opcionales de acceso y reservas por país, navegador, sistema, pantalla y origen hasta 30 días. Sin perfiles del dispositivo.',
- 'Choix enregistré 184 jours sur cet appareil. Cookies essentiels pour la connexion et les demandes. L’équipe voit ton nom, tes demandes et tes coordonnées vérifiées. Utilise des données fictives. Si activés, Google ou Meta reçoivent les données de connexion et l’IP. Localisation sur demande. Statistiques facultatives de connexion et de réservation par pays, navigateur, système, écran et provenance pendant 30 jours maximum. Aucun profil d’appareil.')
+ 'Questo sito di prova salva la scelta per 184 giorni sul dispositivo. Usiamo cookie tecnici per accessi e richieste di prova. La sala vede nome, richieste e recapiti indicati o verificati. Usa dati fittizi. Google e Meta ricevono dati di connessione, incluso l’indirizzo IP, se attivi i contenuti. La posizione si usa solo su richiesta. Con il tuo consenso misuriamo accessi e prenotazioni per Paese, tipo di browser, sistema, fascia dello schermo e provenienza. I conteggi durano al massimo 30 giorni. Nessun profilo del dispositivo. I collegamenti esterni si aprono solo al tocco.',
+ 'This pilot remembers your choice on this device for 184 days. Login and trial requests use essential session cookies. Staff can see your name, requests, and any supplied or verified contact details. Use test data. Enabling embeds shares connection data, including IP, with Google or Meta. Location is requested only on demand. Optional sign-in and booking counts use country, browser family, OS, screen band and referral category for up to 30 days. No device profiles. External links open on tap.',
+ 'Auswahl lokal für 184 Tage. Technische Cookies für Anmeldung und Anfragen. Das Team sieht Namen, Anfragen und angegebene oder bestätigte Kontaktdaten. Nutze Testdaten. Bei Aktivierung erhalten Google oder Meta Verbindungsdaten samt IP. Standort auf Wunsch. Optionale Anmelde- und Buchungsstatistik nach Land, Browser, System, Bildschirmklasse und Herkunft für bis zu 30 Tage. Keine Geräteprofile.',
+ 'Tu elección se guarda 184 días en el dispositivo. Cookies técnicas para acceso y solicitudes. El personal ve el nombre, las solicitudes y los contactos facilitados o verificados. Usa datos de prueba. Al activar los contenidos, Google o Meta reciben datos de conexión e IP. Ubicación solo a petición. Estadísticas opcionales de acceso y reservas por país, navegador, sistema, pantalla y origen hasta 30 días. Sin perfiles del dispositivo.',
+ 'Choix enregistré 184 jours sur cet appareil. Cookies essentiels pour la connexion et les demandes. L’équipe voit ton nom, tes demandes et tes coordonnées déclarées ou vérifiées. Utilise des données fictives. Si activés, Google ou Meta reçoivent les données de connexion et l’IP. Localisation sur demande. Statistiques facultatives de connexion et de réservation par pays, navigateur, système, écran et provenance pendant 30 jours maximum. Aucun profil d’appareil.')
  show(T.cookies,`<p>${T.note6}</p><p class="muted">${explanation}</p><form id="consents" onsubmit="event.preventDefault();choose({maps:this.maps.checked,media:this.media.checked,stats:this.stats.checked})">${['maps','media','stats'].map(k=>`<label class="tick line"><input name="${k}" type="checkbox" ${permissions[k]?'checked':''}>${T[k+'6']}</label>`).join('')}<button class="btn">${T.save}</button></form>${button(T.reject,'chooseAll(false)','outline')}${button(T.agree,'chooseAll(true)','outline')}`)
 }
+
 function embedMap(){
- return permissions.maps?`<iframe id="place" loading="lazy" title="Gari · Google Maps" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${embed}"></iframe>`:`<div id="place" class="mapgate"><small>Rione Alto · Napoli</small><h3>Gari Osteria Giappoletana</h3><p>Via Gabriele Jannelli 550/552</p>${button(T.load6,'privacyMenu()')}</div>`
+ const credits=ext('https://www.openstreetmap.org/copyright','© OpenStreetMap contributors')+' · '+ext('https://project-osrm.org/','OSRM')
+ const base=state4.staticMap?'/api/map':'rione.svg'
+ return permissions.maps?`<iframe id="place" loading="lazy" title="Gari · Google Maps" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="${embed}"></iframe><p class="muted">${credits}</p>`:`<div class="local8"><img id="place" loading="lazy" src="${base}" onerror="this.onerror=null;this.src='rione.svg'" alt="Gari · Via Gabriele Jannelli 550/552, Rione Alto, Napoli"><p class="muted">${credits}</p>${button(T.load6+' · Google Maps',"choose({...permissions,maps:true});document.getElementById('place').scrollIntoView()",'outline')}</div>`
 }
 async function api6(path,payload){
  const r=await fetch(path,payload?{method:'POST',headers:{'Content-Type':'application/json','x-gari':'demo'},body:JSON.stringify(payload)}:{cache:'no-store'})
- if(!r.ok)throw Error('unavailable')
+ if(!r.ok){const details=await r.json().catch(()=>({}));throw Object.assign(new Error(details.error||'unavailable'),{status:r.status})}
  return r.json()
 }
 function statsEvent(event){
@@ -76,6 +79,6 @@ async function initialise6(){
  try{updates=await api6('/trial/content')}catch{}
  }
  render()
- if(location.hash==='#signed'){history.replaceState(null,'','/');if(state4.signedIn)statsEvent('signin');profile()}
+ if(location.hash==='#signed'){history.replaceState(null,'','/');if(state4.signedIn)statsEvent('signin');if(!state4.staff&&!state4.signedIn){show(T.access6,T.error6);return}profile()}
  if(location.hash==='#auth-error'){history.replaceState(null,'','/');show(T.access6,T.error6)}
 }

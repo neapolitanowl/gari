@@ -60,7 +60,7 @@ function writeDate(k,i){
 }
 function isSample(){return !state4.board?.hideSample}
 function activeDishes(){return state4.board?.items?.filter(i=>i.active)||[]}
-function specialDish(i){return `<aside class="special"><small>${isSample()?T.extra:T.menu}</small><p>${htmlText(i.name)} · ${htmlText(i.price)} €</p>${htmlText(i.description||'')}</aside>`}
+function specialDish(i){return `<aside class="special"><small>${isSample()?T.extra:T.menu}</small><p>${htmlText(i.name)} · ${htmlText(i.price)} €</p>${htmlText(i.description||'')}${wine8(i)}</aside>`}
 function watchButton(){return button(T.returnBtn,'pastDishes()','outline')}
 function pastDishes(){
  const items=state4.board?.items.filter(i=>!i.active)||[]

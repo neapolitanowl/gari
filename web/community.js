@@ -1,10 +1,10 @@
 // Approved excerpts in the five site languages. Keep the originals alongside translations.
 const translated=[
  ['The staff couldn’t be more welcoming, and the owner, who’s also the chef, is a riot!','Das Team ist unglaublich zuvorkommend, und der Inhaber, der auch kocht, ist zum Schießen!','¡El personal es encantador y el dueño, que también es el cocinero, es divertidísimo!','Le personnel est aux petits soins, et le patron, qui est aussi le chef, est un sacré numéro !'],
- ['For me, the best ramen in Naples.','Für mich die besten Ramen in Neapel.','Para mí, el mejor ramen de Nápoles.','Pour moi, les meilleurs ramen de Naples.'],
+ ['For me, the best ramen in Naples.','Für mich gibt es hier die besten Ramen Neapels.','Para mí, el mejor ramen de Nápoles.','Pour moi, les meilleurs ramen de Naples.'],
  ['Boldness, courage, and respect for traditional flavours.','Kühnheit, Mut und Respekt vor traditionellen Aromen.','Audacia, valentía y respeto por los sabores tradicionales.','De l’audace, du courage et du respect pour les saveurs traditionnelles.'],
  ['Every dish is a surprise!','Gerichte, die überraschen!','¡Platos que sorprenden!','Des plats qui surprennent !'],
- ['Atmosphere, quality, intimate and refined. Never predictable.','Atmosphäre, Qualität, intim und raffiniert. Nie langweilig.','Ambiente y calidad. Íntimo, refinado y nada convencional.','Du charme et de la qualité. Intime, recherché, jamais banal.']
+ ['Intimate, refined and full of character. Never run-of-the-mill.','Atmosphäre, Qualität, intim und raffiniert. Nie langweilig.','Ambiente y calidad. Íntimo, refinado y nada convencional.','Du charme et de la qualité. Intime, recherché, jamais banal.']
 ]
 const seedReviews=quotes.map(([line,who,where,url,pic],i)=>({text:Object.fromEntries(langs.map((k,j)=>[k,j===0?line:translated[i][j-1]])),who,where,url,pic}))
 let updates={posts:[],reviews:[],press:[]}
