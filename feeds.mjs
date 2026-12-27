@@ -13,9 +13,9 @@ async function data(url,headers={},options={}){
  return JSON.parse(txt)
 }
 export function interesting(posts,source,mode='keywords'){
- const allowed=/ramen|raviol|degustaz|evento|lavagna|piatt|festa|menu|menù|roll|special|vino|novit|orari|apert|chius|prenota|#gariweb/i
+ const allowed=/ramen|raviol|degustaz|evento|lavagna|piatt|festa|menu|menù|roll|special|vino|novit|offerta|sconto|promozione|cena|calici|aperitivo|orari|apert|chius|prenota|#gariweb/i
  return posts.slice(0,18).flatMap(p=>{
- const body=clean(p.caption||p.message)
+ const body=clean(p.caption||p.message,1300)
  const fb=source==='Facebook'
  const url=link(p.permalink||p.permalink_url,fb?['facebook.com']:['instagram.com'])
  if(!url||!body||/#nosito\b/i.test(body)||!(mode==='tag'?/#gariweb\b/i:allowed).test(body))return []
@@ -78,6 +78,6 @@ export async function content(env){
 }
 export async function googleReviews(env,lang){
  if(!env.PLACES_KEY||!env.PLACE_ID||!['it','en','de','es','fr'].includes(lang))throw Error()
- const result=await data('https://places.googleapis.com/v1/places/'+encodeURIComponent(env.PLACE_ID)+'?languageCode='+lang,{'X-Goog-Api-Key':env.PLACES_KEY,'X-Goog-FieldMask':'reviews,googleMapsUri,attributions'})
- return {url:link(result.googleMapsUri),attributions:result.attributions||[],reviews:result.reviews||[]}
+ const result=await data('https://places.googleapis.com/v1/places/'+encodeURIComponent(env.PLACE_ID)+'?languageCode='+lang,{'X-Goog-Api-Key':env.PLACES_KEY,'X-Goog-FieldMask':'rating,userRatingCount,reviews,googleMapsUri,attributions'})
+ return {rating:result.rating,count:result.userRatingCount,url:link(result.googleMapsUri),attributions:result.attributions||[],reviews:result.reviews||[]}
 }

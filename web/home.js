@@ -5,7 +5,7 @@ quick|I piatti del giorno|Today’s highlights|Heute auf dem Tisch|Platos del d�
 whole|Leggi la lavagna|See the full menu|Ganze Karte ansehen|Ver la pizarra|Voir l’ardoise
 photo|Foto del giorno|Photo of the day|Foto des Tages|Foto del día|Photo du jour
 paper|Dalla stampa e dalle guide|Press and guides|Presse und Reiseführer|Prensa y guías|Presse et guides
-people|Voci dai tavoli|From our tables|Von unseren Gästen|Desde nuestras mesas|Paroles de convives
+people|Voci dai tavoli|What our guests say|Von unseren Gästen|Lo que cuentan los comensales|Paroles de convives
 picked|Recensioni scelte · Estratti in italiano|Selected reviews · Italian excerpts|Ausgewählte Stimmen · Italienische Auszüge|Reseñas seleccionadas · Extractos en italiano|Avis choisis · Extraits en italien
 shelf|Dall’archivio di Gari|From Gari’s archive|Aus Garis Archiv|Del archivo de Gari|Archives de Gari
 submit|Proponi la tua foto|Suggest your photo|Foto vorschlagen|Propón tu foto|Proposer une photo
@@ -29,11 +29,11 @@ words.push(...controls.split('\n').map(s=>s.split('|')))
 const photos=[['p40','pan'],['extra12','pan'],['p41','nello'],['extra17','pan'],['p13','room'],['extra15','pan'],['extra18','pan'],['extra21','cellar'],['extra22','pan'],['extra14','pan'],['p11','pan'],['extra16','pan'],['extra35','pan'],['extra23','pan']]
 const trip='https://www.tripadvisor.it/Restaurant_Review-g187785-d10558898-Reviews-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',slurp='https://www.sluurpy.it/napoli/ristorante/126274/gari-sushi/recensioni'
 const quotes=[
- ['Il personale è il massimo della cortesia e il proprietario (anche cuoco) è uno spasso!','Mara Nicolella','Sluurpy · Google',slurp,2],
- ['Personalmente, il ramen migliore di Napoli.','Francesco S','Tripadvisor · 12/2026',trip,0],
- ['Audacia, coraggio e rispetto dei sapori tradizionali.','Eduardo Maria N','Tripadvisor · 03/2026',trip,1],
- ['Piatti che stupiscono!','Manuela Fato','Sluurpy · Google',slurp,8],
- ['Atmosfera, qualità, intimo, ricercato, mai banale.','BoardingPass243078','Tripadvisor · 04/2026',trip,4]]
+ ['Il personale è il massimo della cortesia e il proprietario (anche cuoco) è uno spasso!','Mara Nicolella','Sluurpy · Google',slurp+'#:~:text=Mara%20Nicolella',2],
+ ['Personalmente, il ramen migliore di Napoli.','Francesco S','Tripadvisor · 12/2026','https://www.tripadvisor.it/ShowUserReviews-g187785-d10558898-r1088314716-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',0],
+ ['Audacia, coraggio e rispetto dei sapori tradizionali.','Eduardo Maria N','Tripadvisor · 03/2026','https://www.tripadvisor.it/ShowUserReviews-g187785-d10558898-r1053609991-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',1],
+ ['Piatti che stupiscono!','Manuela Fato','Sluurpy · Google',slurp+'#:~:text=Manuela%20Fato',8],
+ ['Atmosfera, qualità, intimo, ricercato, mai banale.','BoardingPass243078','Tripadvisor · 04/2026','https://www.tripadvisor.it/ShowUserReviews-g187785-d10558898-r1055138669-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',4]]
 let currentQuote=0,visitorPhoto=null,photoApproved=false,featureIdx=0
 function press(){return [
  ['Napolissimi','22.08.2025','https://napolissimi.com/gari/',L('Un onomastico al Rione Alto','A name day in Rione Alto','Ein Namenstag in Rione Alto','Un santo en Rione Alto','Une fête au Rione Alto'),L('Jun racconta la cena per l’onomastico della moglie. Su quella lavagna scritta a mano, tra pesce e miso, spunta una pasta in stile udon con pecorino, gamberi e nori.','Jun took his wife to Gari for her name day. The handwritten board offered udon-style pasta with prawns, pecorino and nori.','Jun feierte hier den Namenstag seiner Frau. Auf der Tafel standen Nudeln nach Udon-Art mit Garnelen, Pecorino und Nori.','Jun celebró aquí el santo de su esposa. En la pizarra encontró pasta estilo udon con langostinos, pecorino y nori.','Jun a fêté la sainte patronne de sa femme chez Gari. À l’ardoise, des pâtes façon udon, crevettes, pecorino et nori.')],
@@ -44,8 +44,8 @@ const srcPhoto=i=>photos[i][0]+'.jpg'
 function picTag(i,opts=''){return `<img ${opts} src="${srcPhoto(i)}" alt="${T[photos[i][1]]} · Gari">`}
 function arrows(f,i,count){return `<div class="arrows"><button aria-label="${T.prev}" onclick="${f}(-1)">‹</button><span>${i+1} / ${count}</span><button aria-label="${T.forward}" onclick="${f}(1)">›</button></div>`}
 function quotePanel(){
- const list=allReviews();currentQuote%=list.length;let [line,who,platform,,pic,,code]=list[currentQuote]
- return `<div class="hero-photo">${picTag(pic,'fetchpriority="high"')}<span>${T[photos[pic][1]]} · Gari</span></div><div class="hero-review"><small>${T.people} &nbsp; / &nbsp; Napoli</small><blockquote lang="${code}">«${line}»</blockquote><div class="bar"><cite>${who}<br>${platform}</cite>${reviewControls()}</div><div class="flex">${button(T.table,'calendar()')}<a class="txt" href="#lavagna">${T.whole}</a></div></div>`
+ const list=allReviews();currentQuote%=list.length;let [line,who,platform,url,pic,,code]=list[currentQuote]
+ return `<div class="hero-photo">${picTag(pic,'fetchpriority="high"')}<span>${T[photos[pic][1]]} · Gari</span></div><div class="hero-review"><small>${T.people} &nbsp; / &nbsp; Napoli</small><blockquote lang="${code}"><a href="${url}" title="${T.full8}" target="_blank" rel="noopener noreferrer">«${line}»</a></blockquote><div class="bar"><cite>${who}<br>${ext(url,platform+" ↗")}</cite>${reviewControls()}</div><div class="flex">${button(T.table,'calendar()')}<a class="txt" href="#lavagna">${T.whole}</a></div></div>`
 }
 function cycle(v,automatic=false){
  const cover=document.querySelector('#cover')
@@ -75,7 +75,7 @@ function postArt(){
  if(draftArt)return `<div class="festive"><small>${T.social} · ${T.demo.split(' · ')[0]}</small><div class="stars" aria-hidden="true">✧ ✴ ✧</div><strong>${htmlText(draftArt.head)}</strong><p>${htmlText(draftArt.body)}</p>${draftArt.url?ext(htmlText(draftArt.url),draftArt.network+' · Gari',''):''}</div>`
  const p=newest();if(!p||p.expires<key(today))return '<img loading="lazy" src="core.webp" alt="A ’o core nun se cumanna">'
  return `<div class="festive"><small>${T.social} · ${dt(parse(p.date),{day:'numeric',month:'long'})}</small><div class="stars" aria-hidden="true">✧ ✴ ✧</div><strong lang="it">${p.theme==='feste'?'Fate i buoni.':'A lume di candela'}</strong><p>${p.theme==='feste'?T.nowOpen:T.candle}</p>${ext(p.link,'Instagram · Gari','')}</div>`}
-function navHome(){return `<section id="cover" aria-roledescription="carousel" aria-label="${T.people}">${quotePanel()}</section>${spotlights()}<section class="journal"><div class="post">${postArt()}</div><div class="bio"><small>Napoli · Rione Alto</small><h1>Gari <em>Osteria Giappoletana</em></h1><p>${T.intro}</p><a href="#directions" class="txt">${T.find}</a></div></section>${socialCards()}${gallery()}${voices()}${directions()}`}
+function navHome(){return `${offer9()}<section id="cover" aria-roledescription="carousel" aria-label="${T.people}">${quotePanel()}</section>${scores9()}${spotlights()}<section class="journal"><div class="post">${postArt()}</div><div class="bio"><small>Napoli · Rione Alto</small><h1>Gari <em>Osteria Giappoletana</em></h1><p>${T.intro}</p><a href="#directions" class="txt">${T.find}</a></div></section>${socialCards()}${gallery()}${voices()}${directions()}`}
 function navigate(){render();let id=location.hash.slice(1);if(['voices','gallery','directions','ritorni'].includes(id))document.getElementById(id)?.scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',navigate)
 

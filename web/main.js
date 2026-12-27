@@ -1,3 +1,4 @@
+let refreshRoom9=0
 let lang='it',T,rootEl=document.querySelector('#root'),dlg=document.querySelector('#modal'),n=2,day='',time='',requests=[],alerts={},onMenu=false,price=24,reminder='',promo=false,tailor=false,occasions={},closed=new Set()
 const today=new Date(new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})+'T12:00:00')
 let cursor=new Date(today.getFullYear(),today.getMonth(),1,12)
@@ -8,10 +9,10 @@ function render(l=lang){
  lang=l;document.documentElement.lang=l;T=Object.fromEntries(words.map(a=>[a[0],a[langs.indexOf(l)+1]]))
  const menu=['#lavagna','#ritorni'].includes(location.hash)
  rootEl.innerHTML=`<div class="notice">${T.demo}</div><header><a href="#home"><img src="mark.png" alt="Gari Osteria Giappoletana"></a>
- <nav><a href="#lavagna" class="board-link">${T.menu}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
+ <nav><a href="#home" ${(!location.hash||location.hash==='#home')?'aria-current="page"':''}>${L('Home','Home','Startseite','Inicio','Accueil')}</a><a href="#lavagna" ${menu?'aria-current="page"':''}>${T.menu}</a><a href="#chi-siamo" ${location.hash==='#chi-siamo'?'aria-current="page"':''}>${T.about8}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
  <div class="actions">${topAccount()}${button(T.book,"calendar()","reserve")}
  <select aria-label="Lingua / Language" onchange="render(this.value)">${langs.map(k=>`<option value="${k}" ${lang===k?'selected':''}>${k.toUpperCase()}</option>`).join('')}</select></div></header>
- <main>${menu?menuBoard():navHome()}</main>
+ <main>${feast9(today)}${menu?menuBoard():location.hash==='#chi-siamo'?newspaper8():navHome()}</main>
  <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.staff?button(T.guide,"refreshOwner()",""):""}</footer>${banner()}`
 }
 function show(title,body,ownerMode=false){
@@ -24,11 +25,21 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})
 const shut=d=>closed.has(key(d))||(d.getDay()<2&&!newest()?.open?.includes(key(d)))
 function elapsed(d,s){return key(d)===key(today)&&s<=new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'})}
 function full(d,s){
- const wk=d.getDay(),idx=slots.indexOf(s),v=d.getDate()
- return (wk===5&&v%3===0)||((v+idx*2)%11<n-1&&!(wk===6&&s==='21:00'&&n===5))||requests.some(r=>r.day===key(d)&&r.time===s&&r.status==='done')
+ const capacity=free9(key(d),state4.room)
+ return !!capacity&&capacity.free<Math.ceil(n/capacity.seats)
 }
 function changeMonth(i){cursor=new Date(cursor.getFullYear(),cursor.getMonth()+i,1,12);day='';time='';calendar()}
 function calendar(keep=false){
+ if(!keep&&state4.pilot&&!busy4){
+  const token=++refreshRoom9
+  fetch('/api/room',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(fresh=>{
+   if(fresh&&refreshRoom9===token&&dlg.open&&dlg.querySelector?.('.grid')){
+    state4.room=fresh.room;closed=new Set(fresh.closed)
+    if(day&&shut(parse(day)))day=time=''
+    calendar(true)
+   }
+  }).catch(()=>{})
+ }
  let y=cursor.getFullYear(),m=cursor.getMonth(),days=new Date(y,m+1,0).getDate(),offset=(cursor.getDay()+6)%7
  const pos=keep?dlg.scrollTop:0
  let grid=Array.from({length:7},(_,i)=>`<span>${dt(new Date(2026,11,7+i),{weekday:'short'})}</span>`).join('')+'<i></i>'.repeat(offset)

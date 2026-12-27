@@ -28,10 +28,10 @@ function loginBox(){
   const k=label.toLowerCase(),body=icons7[k]+'<span>'+T.with7+' '+label+'</span>'
   return methods.includes(k)?`<a class="provider7" href="/auth/start?provider=${k}">${body}</a>`:`<button type="button" class="provider7" disabled>${body}<span>${T.soon7}</span></button>`
  }).join('')}
- ${['email','phone'].filter(k=>methods.includes(k)).map(k=>`<details><summary>${k==='phone'?T.phone6:'Email'}</summary><form onsubmit="event.preventDefault();otp(this,'${k}')"><label>${k==='phone'?T.phone6+' (+39…)':'Email'}<input class="field4" required type="${k==='phone'?'tel':'email'}" name="target" maxlength="160"></label><button class="outline">${T.send6}</button></form></details>`).join('')}
+ ${['email','phone'].map(k=>!methods.includes(k)?`<button class="provider7" disabled><span>${k==='phone'?T.phone6:'Email'}</span><span>${T.soon7}</span></button>`:`<details><summary>${k==='phone'?T.phone6:'Email'}</summary><form onsubmit="event.preventDefault();otp(this,'${k}')"><label>${k==='phone'?T.phone6+' (+39…)':'Email'}<input class="field4" required type="${k==='phone'?'tel':'email'}" name="target" maxlength="160"></label><button class="outline">${T.send6}</button></form></details>`).join('')}
  <form class="create7" onsubmit="event.preventDefault();access7(this,'register')"><label>${T.name7}<input class="field4" name="name" maxlength="60" autocomplete="nickname" required></label><button class="btn">${T.new7}</button></form>
  <details><summary>${T.access7} · ${T.card7}</summary><form onsubmit="event.preventDefault();access7(this,'card')"><label>${T.card7}<input class="field4" type="password" name="code" required autocomplete="current-password"></label><button class="btn">${T.access7}</button></form></details>
- <details lang="it"><summary>${T.staff7}</summary><form onsubmit="event.preventDefault();access7(this,'staff')"><label>Utente<input class="field4" required autocomplete="username" name="username" autocapitalize="none"></label><label>Password<input class="field4" required name="password" type="password" autocomplete="current-password"></label><button class="btn">Entra in sala</button></form></details>
+ <details lang="it"><summary>${T.staff7}</summary><form onsubmit="event.preventDefault();access7(this,'staff')"><label>Utente<input value="nello" class="field4" required autocomplete="username" name="username" autocapitalize="none"></label><label>Password<input class="field4" required name="password" type="password" autocomplete="current-password"></label><button class="btn">Entra in sala</button></form></details>
  <p id="loginStatus" role="alert"></p></div>`
 }
 async function access7(form,mode){
@@ -46,9 +46,14 @@ async function access7(form,mode){
    show(T.card7,`<p>${T.remember7}</p><input class="field4" aria-label="${T.card7}" id="newCode" readonly value="${escapeText(answer.code)}" onclick="this.select()"><p>${button(T.profile,"reload7()")}</p>`)
    dlg.addEventListener('close',reload7,{once:true})
   }else reload7()
- }catch{
+ }catch(err){
   submit.disabled=false
-  byId('loginStatus').textContent=mode==='staff'?'Controlla utente e password. Dopo più tentativi riprova tra 15 minuti.':T.error6
+  byId('loginStatus').textContent=mode==='staff'?(err.status===429?'Troppi tentativi. Riprova tra 15 minuti.':({
+    missing_staff_key:'STAFF_KEY non presente nel Worker di produzione. Chiedi a Dom di configurarla.',
+    short_staff_key:'STAFF_KEY troppo corta. Dom deve impostare una password di almeno 10 caratteri.',
+    database:'Accesso non disponibile. Controllare il binding DB e la migrazione pilot.sql.',
+    access:'Nome utente o password non corretti.'
+  }[err.message]||'Accesso non disponibile. Controlla la connessione e riprova.')):T.error6
  }
 }
 function reload7(){history.replaceState(null,'','/#signed');location.reload()}
@@ -56,12 +61,20 @@ function publicConfirmation(){
  const name=escapeText(state4.displayName||'')
  show(T.confirm,summary({day,time,n})+`<form onsubmit="event.preventDefault();request7(this)">
  ${name?'<b>'+name+'</b>':`<label>${T.name7}<input class="field4" required name="nickname" maxlength="60"></label>`}
+ <fieldset class="contacts8"><legend>${T.contact8}</legend>
+ <label>${T.phone6}<input class="field4" name="phone" type="tel" maxlength="28" autocomplete="tel" placeholder="+39 …" value="${escapeText(state4.verified?.phone?.replace(/^\+?/,'+'))}"></label>
+ <label>Email<input class="field4" name="email" type="email" maxlength="180" autocomplete="email" value="${escapeText(state4.verified?.email)}"></label>
+ <p class="muted">${T.record8}</p>${permissions.stats?`<label class="tick"><input name="shareContext" type="checkbox">${T.security8}</label>`:''}<div role="alert"></div></fieldset>
  <p>${T.demo}</p><button class="btn">${T.send7}</button></form>${button(T.back,'calendar()','txt')}`)
 }
 function request7(f){
  if(busy4||!day||!time||shut(parse(day))||elapsed(parse(day),time))return calendar()
  if(requests.some(r=>r.day===day))return show(T.book,T.duplicate+button(T.mine7,'profile()'))
  const status=full(parse(day),time)?'waiting':'pending'
- const r={day,time,n,status,name:f.elements.nickname?.value.trim()}
+ const phone=f.elements.phone.value.trim(),email=f.elements.email.value.trim()
+ if((!phone&&!email)||(phone&&!/^\+?[\d ().-]+$/.test(phone))||(phone&&phone.replace(/\D/g,'').length<8)){
+  f.querySelector('[role=alert]').textContent=T.contact8;return
+ }
+ const r={day,time,n,status,phone,email,context:f.elements.shareContext?.checked?context8():null,name:f.elements.nickname?.value.trim()}
  record4(r,status,()=>{render();statsEvent('booking');result(r)})
 }
