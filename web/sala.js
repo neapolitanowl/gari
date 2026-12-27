@@ -10,9 +10,13 @@ async function dashboard7(cmd){
  try{
   sala7=await api6('/api/sala',cmd)
   if(!selected7)selected7=sala7.today
-  if(cmd)await sync4()
+  if(cmd||section7==='menu'||section7==='cellar')await sync4()
   paint7()
- }catch{
+ }catch(error){
+  if(error.status===409){
+   alert7='Controlla i tavoli disponibili o aggiorna la sala. La modifica non è stata salvata.'
+   if(cmd)return dashboard7()
+  }
   show('Area staff','Ricarica il pannello. Se la sessione è scaduta, accedi di nuovo.'+button('Ricarica','location.reload()'),true)
  }
 }
@@ -24,7 +28,7 @@ function paint7(){
   ['Confermate',active.filter(v=>v.status==='done').length],
   ['Coperti confermati',covers7(active.filter(v=>v.status==='done'))],
   ['In lista',active.filter(v=>v.status==='waiting').length]]
- const tabs=[['day','Calendario'],['all','Prenotazioni'],['menu','Lavagna e prezzi'],['users','Ospiti'],['report','Andamento'],['setup','Servizi']]
+ const tabs=[['day','Calendario'],['all','Prenotazioni'],['menu','Lavagna e prezzi'],['cellar','Cantina'],['publish','Foto e offerte'],['users','Ospiti'],['report','Andamento'],['setup','Servizi']]
  show('La sala di Nello',`<div class="desk7">
   <div class="toolbar7">${button('Guida e strumenti','refreshOwner()','mini7')}${button('Aggiorna','dashboard7()','mini7')}${button('Esci','logout6()','mini7')}</div>
   <small>Da oggi in poi · dati di prova</small>
@@ -33,7 +37,7 @@ function paint7(){
   ${sala7.limited?'<p>Vista limitata ai 2.000 profili più recenti e alle ultime 5.000 prenotazioni.</p>':''}
   <div role="status">${alert7}</div>
   ${['day','all'].includes(section7)?manual8():''}
-  ${section7==='menu'?menu8():section7==='setup'?setup8():section7==='day'?month7():section7==='report'?charts7():section7==='users'?directory7(people.length):list7()}
+  ${section7==='cellar'?cellarPanel9():section7==='publish'?imports9():section7==='menu'?menu8():section7==='setup'?setup8():section7==='day'?month7():section7==='report'?charts7():section7==='users'?directory7(people.length):list7()}
  </div>`,true)
  alert7=''
 }
@@ -51,7 +55,7 @@ function month7(){
  <div class="month7">${['L','M','M','G','V','S','D'].map(day=>'<b>'+day+'</b>').join('')}${'<i></i>'.repeat((first.getDay()+6)%7)}${grid}</div>
  <p class="muted">Sotto la data trovi i coperti, inclusi quelli in attesa.</p>
  ${button('Oggi','selected7=sala7.today;paint7()','mini7')}</div><div><h3>${it7(selected7,{weekday:'long',day:'numeric',month:'long'})}</h3>
- ${shut(date)?'<p>Chiuso</p>':''}${bookings.map(booking7).join('')||'<p>Nessuna prenotazione per questa data.</p>'}</div></div>`
+ ${shut(date)?'<p>Chiuso</p>':capacity9()}${bookings.map(booking7).join('')||'<p>Nessuna prenotazione per questa data.</p>'}</div></div>`
 }
 function shift7(n){
  const d=parse(selected7);d.setDate(1);d.setMonth(d.getMonth()+n);selected7=key(d);paint7()
@@ -113,11 +117,23 @@ function guests7(q){
   <p>Inviti · ${u.offers?'Sì':'No'} &nbsp; Auguri · ${u.greetings?'Sì':'No'}</p>
   <b>Prenotazioni ${history.length} · ${history.filter(v=>v.status==='visited').length} presenze · ${history.filter(v=>v.status==='missed').length} assenze</b>
   ${history.map(booking7).join('')}
-  ${u.joined&&u.provider!=='visitor'?button(u.blocked?'Riattiva profilo':'Sospendi profilo','block7('+i+')','outline'):''}</details>`
+  ${roleButton9(u,i)}${!u.manager&&u.joined&&u.provider!=='visitor'?button(u.blocked?'Riattiva profilo':'Sospendi profilo','block7('+i+')','outline'):''}</details>`
  }).join('')||'<p>Nessun ospite trovato.</p>'
 }
 function block7(i){
  const u=sala7.users[i]
  if(!confirm((u.blocked?'Riattivare':'Sospendere')+' il profilo di '+u.name+'? Le prenotazioni restano invariate.'))return
  dashboard7({action:'block',account:u.account,blocked:!u.blocked})
+}
+
+function roleButton9(u,i){
+ const badge=u.manager?'<p class="ok">Amministratore</p>':''
+ if(!sala7.owner||(!u.manager&&(!['google','facebook'].includes(u.provider)||!u.email||u.blocked)))return badge
+ return badge+button(u.manager?'Revoca accesso alla sala':'Nomina amministratore','role9('+i+')','outline')
+}
+function role9(i){
+ const u=sala7.users[i]
+ if(!confirm((u.manager?'Revocare l’accesso a ':'Consentire di gestire prenotazioni, recapiti, messaggi e menù a ')+u.email+'? Controlla l’indirizzo con la persona. Dovrà accedere di nuovo.'))return
+ alert7=u.manager?'Accesso revocato.':'Accesso concesso. Chiedi di accedere di nuovo con lo stesso servizio.'
+ dashboard7({action:'role',account:u.account,email:u.email||'',grant:!u.manager})
 }

@@ -1,3 +1,4 @@
+import {updateCatalog,journal} from './catalog.mjs'
 function bookingText(who,v,p){
  const match=p?.share&&p.dates.find(e=>e.type!=='return'&&e.date===v.day.slice(5))
  const kind=match?({birthday:'Compleanno',anni:'Anniversario',family:'Compleanno in famiglia',gf:'Compleanno della compagna',partner:'Compleanno del partner',friend:'Compleanno di un amico',other:'Onomastico',degree:'Laurea',wedding:'Matrimonio'}[match.type]||'Ricorrenza'):''
@@ -14,7 +15,7 @@ function clean(p,today){
  if(e.type==='return'?!isDate(e.date):!isDate('2028-'+e.date)) throw Error('day')
  return {type:e.type,date:e.date,label:typeof e.label==='string'?e.label.trim().slice(0,60):''}})
  const watches=[...new Set((p.watches||[]).filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,38}$/.test(x)))].slice(0,50)
- const out={dates,watches,share:p.share===true,offers:p.offers===true,greetings:p.greetings===true,regular:!!p.regular&&p.offers===true,lang:['it','en','fr','es','de'].includes(p.lang)?p.lang:'it'}
+ const out={dates,watches,dishAlerts:p.dishAlerts===true,share:p.share===true,offers:p.offers===true,greetings:p.greetings===true,regular:!!p.regular&&p.offers===true,lang:['it','en','fr','es','de'].includes(p.lang)?p.lang:'it'}
  return out
 }
 function plan(p,today,visits){
@@ -61,7 +62,8 @@ async function records(req,env){
  }
  const response=async()=>{
  const data=await board()
- if(env.PUBLIC_VIEW)return json({staticMap:!!env.STATIC_MAP,board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
+ if(!staff&&data.wines){data.hasCellar=!!data.wines.length;data.wines=data.wines.filter(w=>w.available)}
+ if(env.PUBLIC_VIEW)return json({room:env.ROOM,staticMap:!!env.STATIC_MAP,board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
  const info=await get()
  let admin
  if(staff){
@@ -70,7 +72,7 @@ async function records(req,env){
  const name=k=>({ 'demo-marco':'Marco','demo-anna':'Anna','demo-yuki':'Yuki' }[k]||'Gari '+k.slice(-6))
  admin={notices:bookings.results.map(v=>bookingText(name(v.guest),v,map[v.guest])),watched:Object.fromEntries(data.items.map(i=>[i.id,Object.keys(map).filter(k=>map[k].watches?.includes(i.id)).map(name)]))}
  }
- return json({...info,staticMap:!!env.STATIC_MAP,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,verified:env.VERIFIED,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
+ return json({...info,room:env.ROOM,staticMap:!!env.STATIC_MAP,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,verified:env.VERIFIED,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
  }
  if(req.method==='GET')return response()
  if(env.PUBLIC_VIEW)return json({},403)
@@ -82,6 +84,7 @@ async function records(req,env){
  if(a?.op==='board'){
  if(!staff)return json({},403)
  const data=await board()
+ const before=structuredClone(data.items)
  if(a.version!==data.version)return json({error:'refresh'},409)
  if(a.action==='day'){
  if(!isDate(a.day))return json({},400)
@@ -97,22 +100,13 @@ async function records(req,env){
  const t=Object.fromEntries(['it','en','es','fr','de'].map(k=>[k,typeof e.text[k]==='string'?e.text[k].trim().slice(0,115):'']))
  data.editorial=[{kind:e.kind,who:e.who.slice(0,70),where:e.where.slice(0,50),title:Object.fromEntries(['it','en','de','es','fr'].map(k=>[k,(k==='it'?e.who:typeof e.title?.[k]==='string'?e.title[k]:'').slice(0,80)])),date:today,text:t,url:e.url},...(data.editorial||[])].slice(0,12)
  }else if(a.action==='unpublish'&&Number.isInteger(a.index)){data.editorial?.splice(a.index,1)
- }else if(a.action==='edit'){
- const item=data.items.find(i=>i.id===a.id)
- if(!item||typeof a.name!=='string'||!a.name.trim()||a.name.length>85||typeof a.price!=='string'||!/^\d{1,3}([.,]\d{1,2})?$/.test(a.price)||data.items.some(i=>i!==item&&i.name.toLowerCase()===a.name.trim().toLowerCase()))return json({},400)
- Object.assign(item,{name:a.name.trim(),price:a.price.replace(',','.'),description:String(a.description||'').trim().slice(0,165),active:!!a.active,cycle:(item.cycle||0)+(!item.active&&a.active?1:0)})
  }else if(a.action==='sample'){data.hideSample=!data.hideSample}
- else if(a.action==='dish'){
- const name=typeof a.name==='string'?a.name.trim():''
- if(!name||name.length>85||typeof a.price!=='string'||!/^\d{1,3}([.,]\d{1,2})?$/.test(a.price))return json({},400)
- const old=data.items.find(i=>i.id===a.id||i.name.toLowerCase()===name.toLowerCase())
- const description=typeof a.description==='string'?a.description.trim().slice(0,165):old?.description||''
- if(old)Object.assign(old,{description,price:a.price,active:!!a.active,cycle:(old.cycle||0)+(!old.active&&a.active?1:0)})
- else if(data.items.length<50)data.items.unshift({id:crypto.randomUUID(),name,description,price:a.price.replace(',','.'),active:a.active!==false,cycle:1})
- else return json({},400)
+ else if(['wine','edit','bulk','dish','special'].includes(a.action)){
+  if(!updateCatalog(data,a,today))return json({},400)
  }else return json({},400)
+ data.revision=crypto.randomUUID()
  const previous=data.version;data.version++
- const [changed]=await env.DB.batch([bsql('INSERT INTO gari_guests (scope,guest,settings,changed) VALUES(?,?,?,?) ON CONFLICT(scope,guest) DO UPDATE SET settings=excluded.settings,changed=excluded.changed WHERE gari_guests.changed=? RETURNING changed',JSON.stringify(data),data.version,previous)])
+ const [changed]=await env.DB.batch([bsql('INSERT INTO gari_guests (scope,guest,settings,changed) VALUES(?,?,?,?) ON CONFLICT(scope,guest) DO UPDATE SET settings=excluded.settings,changed=excluded.changed WHERE gari_guests.changed=? RETURNING changed',JSON.stringify(data),data.version,previous),...journal(env.DB,data,before,a.action,uid)])
  if(!changed.results.length)return json({},409)
  return response()
  }

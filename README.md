@@ -11,14 +11,14 @@ The patch targets neapolitanowl/gari after PR #4. From a clean clone, download t
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/gari-dashboard
-git apply --check ~/Downloads/Gari-dashboard.patch
-git apply --index ~/Downloads/Gari-dashboard.patch
+git switch -c feat/osteria
+git apply --check ~/Downloads/Gari-osteria.patch
+git apply --index ~/Downloads/Gari-osteria.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: add Nello's booking desk, guest checks, menu editor and travel estimates"
-git push -u origin feat/gari-dashboard
-gh pr create --base main --title "Gari | Nello’s dashboard, guest access and the public menu" --body-file PULL_REQUEST.md
+git commit -m "feat: add Gari staff roles, table limits, cellar, menu imports and dish alerts"
+git push -u origin feat/osteria
+gh pr create --base main --title "Gari | Sala, cantina, lavagna e accessi dello staff" --body-file PULL_REQUEST.md
 ~~~
 
 If using the complete ZIP instead, copy its contents including dotfiles into the clean feature branch, then replace both git apply steps with `git add .`. Use one method only. The ZIP contains no .git metadata, environment secrets or customer data.
@@ -32,7 +32,7 @@ After a successful deployment open [Gari](https://gari-prova.noctuanorma.workers
 - **Visitor** · Opening the website creates no guest identity. Submitting a trial request uses a nickname, a phone number or email, and a random browser session valid for 24 hours. The visitor can see and cancel their own requests from this session. Signing in to a different profile does not merge the visitor's test record.
 - **Registered guest** · Choose Accedi / Registrati, enter a test nickname and create a profile. Save the private access code shown once in a password manager. The code lets you sign back in from a different browser. It is a bearer credential. Anyone with it can access the test profile. There is no recovery service for lost codes. Profiles created with this method have no verified telephone or email. They cannot confirm reservations or act as staff. Code sessions last eight hours.
 - **Google and Facebook** · Follow [PROVIDERS.md](PROVIDERS.md) for Supabase, redirects, and provider credentials. With no provider configured the buttons show Da attivare. Email and SMS OTP appear as disabled until configured. OAuth requires a live connection and sends data to that provider. Never use a public customer identity as the staff credential.
-- **Nello** · Choose Accedi / Registrati → Area riservata allo staff. Use `nello` and the existing Cloudflare Worker secret `STAFF_KEY`. The password must be at least 16 characters. Set a fresh 40-character password distinct from any old GUEST_KEY. If missing, add a strong random 40-character value in Cloudflare → Workers & Pages → gari-prova → Settings → Variables and Secrets → Secret. GUEST_KEY is no longer needed. The site opens even without a staff secret. Changing STAFF_KEY revokes prior staff access. The session expires in eight hours. Staff access is a trial feature, with no MFA yet.
+- **Nello** · Choose Accedi / Registrati → Area riservata allo staff. Use `nello` and the existing Cloudflare Worker secret `STAFF_KEY`. The password must be at least 10 characters. Prefer a longer unique passphrase distinct from any old GUEST_KEY. If missing, add a unique passphrase in Cloudflare → Workers & Pages → gari-prova → Settings → Variables and Secrets → Secret. GUEST_KEY is no longer needed. The site opens even without a staff secret. Changing STAFF_KEY revokes prior staff access. The session expires in eight hours. Staff access is a trial feature, with no MFA yet.
 - Use [MESSAGING.md](MESSAGING.md) for controlled, opt-in tests. Public guest submissions go to the dashboard and do not trigger paid messages. The existing controlled staff test and demonstration scheduler remain separate. A WhatsApp code or contact does not establish attendance.
 
 ## Nello, ecco come provarlo
@@ -68,12 +68,9 @@ See [PROVIDERS.md](PROVIDERS.md) for login, feeds, data handling, and sharing. S
 | --- | --- | --- |
 | Hosting, API, database, HTTPS | Free Workers and D1, workers.dev URL | €0 within free quotas |
 | Development and maintenance | Dom | €0 |
-| Optional .it domain | [OVHcloud](https://www.ovhcloud.com/it/domains/tld/it/) | €2.99 initially, €8.99 annual renewal, plus VAT |
-| Alternative .it | [Netsons](https://www.netsons.com/registrazione-dominio) | €4.99 initially, €8.35 annual renewal, plus VAT |
 | [Supabase Auth](https://supabase.com/pricing) | Free for testing, may pause when inactive | €0 within limits, SMS separate |
 | Messaging, translation, Google Places, phone | Off by default. Check billing, sender and country costs before activation | Usage dependent |
 
-Quoted prices checked 26 December 2026. Assuming unchanged rates, three years of OVHcloud cost €20.97 plus VAT versus €21.69 for Netsons. Five years cost €38.95 versus €38.39. The difference is tiny. Choose OVHcloud for the lower initial outlay. Search for **gariosteria.it** or **garigiappoletana.it** at checkout. Availability is unconfirmed. Make Nello or his business the registrant. Buy just the domain, enable renewal, and use MFA. Check mail records before switching DNS. When a separate production deployment is ready, add the zone to Cloudflare, copy the DNS records, change registrar nameservers, then connect the production Worker under Domains & Routes → Custom Domain. Update the auth redirect allow-list. Keep the pilot private.
 
 ## 6 · Maintain it
 

@@ -1,13 +1,13 @@
 import {limit,aggregate} from './account.mjs'
-import {deliver} from './channels.mjs'
+import {deliver,missingWA} from './channels.mjs'
 import {content,refresh,googleReviews} from './feeds.mjs'
 const json=(d,status=200)=>Response.json(d,{status,headers:{'cache-control':'no-store'}})
 function channels(e){
  if(e.ALLOW_SEND!=='YES'||e.ALLOW_LAB!=='YES')return []
- const tw=e.TWILIO_ACCOUNT_SID&&e.TWILIO_AUTH_TOKEN&&e.TEST_MOBILE
+ const tw=e.TWILIO_ACCOUNT_SID&&(e.TWILIO_AUTH_TOKEN||e.TWILIO_API_KEY_SID&&e.TWILIO_API_KEY_SECRET)&&e.TEST_MOBILE
  const ch=[]
  if(tw&&e.SMS_FROM)ch.push({id:'sms',to:'••••'+e.TEST_MOBILE.slice(-4)})
- if(tw&&e.WHATSAPP_FROM)ch.push({id:'whatsapp',to:'••••'+e.TEST_MOBILE.slice(-4)})
+ if(!missingWA(e).length)ch.push({id:'whatsapp',to:'••••'+e.TEST_MOBILE.slice(-4)})
  if(e.TEST_EMAIL&&e.RESEND_API_KEY&&e.EMAIL_FROM)ch.push({id:'email',to:e.TEST_EMAIL.slice(0,1)+'•••@'+e.TEST_EMAIL.split('@')[1]})
  return ch
 }
@@ -30,7 +30,9 @@ export async function trial(req,env,user,url,body){
  if(p==='/trial/test'&&req.method==='POST'&&channels(env).some(x=>x.id===body?.channel)&&body.confirm===true&&typeof body.body==='string'&&body.body.startsWith('[PROVA GARI] ')&&body.body.length<375){
  if(body.channel!=='email'&&String(body.destination||'').replace(/[\s().-]/g,'')!==env.TEST_MOBILE)return json({},422)
  if(!await limit(req,env,'send',3))return json({},429)
- return json(await deliver(body.channel,body.body,env))
+ const template=body.channel==='whatsapp'&&body.useTemplate===true?{sid:env.TEST_TEMPLATE_SID}:null
+ if(template&&!template.sid)return json({},400)
+ return json(await deliver(body.channel,body.body,env,fetch,template))
  }
  return json({},400)
  }catch{return json({error:'provider'},502)}

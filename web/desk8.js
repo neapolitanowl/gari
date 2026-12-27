@@ -55,7 +55,10 @@ function menu8(){
  <small>${d.active?'In lavagna':'Archivio'}</small><h3>${escapeText(d.name)}</h3>
  <strong>${d.price?escapeText(d.price)+' €':'Prezzo da inserire'}</strong>
  <p>${escapeText(d.description)}</p>
- <div class="pair8">${glass} ${match8(d,'it').name}</div>
+ <div class="pair8">${glass} ${escapeText(match8(d,'it').name)}</div>
+ <small>${state4.admin?.watched?.[d.id]?.length||0} richieste · ${d.cycle||0} pubblicazioni</small>
+ ${sala7.users.some(u=>u.watches?.includes(d.id))?`<details><summary>Chi lo aspetta</summary>${sala7.users.filter(u=>u.watches?.includes(d.id)).map(u=>escapeText(u.name)).join(', ')}</details>`:''}
+ ${sala7.notices.filter(m=>m.dish===d.id&&m.cycle===d.cycle).map(m=>'<p>Avvisi · '+m.n+' · '+({preview:'in anteprima',claimed:'in elaborazione',queued:'in coda',submitted:'inviati al servizio','check-provider':'controlla Twilio'}[m.status]||'da verificare')+'</p>').join('')}
  <div class="toolbar7">${button('Modifica','dish8('+i+')','mini7')}${d.price?button(d.active?'Archivia':'Rimetti in lavagna','flip8('+i+')','mini7'):''}</div>
  </article>`).join('')}</div></div>`
 }
@@ -65,8 +68,8 @@ async function save8(a){
  const ok=await sync4({op:'board',version:state4.board.version,...a})
  busy4=false
  if(!ok){await sync4();alert7='Controlla nome, prezzo e modifiche recenti. Piatto non salvato.'}
- else{alert7='Lavagna aggiornata.';render()}
- section7='menu';paint7()
+ else{alert7=a.action==='wine'?'Cantina aggiornata.':a.action==='special'?'Home aggiornata.':'Lavagna aggiornata.';render()}
+ section7=a.action==='wine'?'cellar':a.action==='special'?'publish':'menu';await dashboard7()
 }
 function sample8(){save8({action:'sample'})}
 function flip8(i){const d=state4.board.items[i];save8({action:'edit',id:d.id,name:d.name,description:d.description||'',price:d.price,active:!d.active})}
@@ -77,7 +80,8 @@ function dish8(i){
  <label>Ingredienti e preparazione<textarea class="field4" name="description" maxlength="165">${escapeText(d.description)}</textarea></label>
  <label>Prezzo in euro<input class="field4" type="number" name="price" min=".01" max="999" step=".01" required value="${escapeText(d.price?.replace(',','.'))}"></label>
  <label class="tick"><input type="checkbox" name="active" ${d.active?'checked':''}> Visibile sulla lavagna</label>
- <p>Vino suggerito · <output>${match8(d,'it').name}</output></p>
+ <label>Abbinamento<select name="wine" class="field4">${options9(d)}</select></label>
+ <p>Vino suggerito · <output>${escapeText(match8(d,'it').name)}</output></p>
  <button class="btn">Salva</button></form>${button('Torna alla lavagna','paint7()','txt')}`,true)
 }
 function store8(f,i){
@@ -87,7 +91,8 @@ function store8(f,i){
 }
 function setup8(){
  return `<h3>Accessi</h3><p>${sala7.methods?.length?sala7.methods.map(escapeText).join(' · '):'Nessun servizio esterno configurato. Il codice Gari è disponibile.'}</p>
- <h3>Messaggi di prova</h3>${labLink()}
+ <p>Lettura foto · ${sala7.ai?'configurata':'non configurata'}</p>
+ <h3>Messaggi di prova</h3><p>WhatsApp · ${sala7.used} tentativi da questo sito su ${sala7.cap}. Controlla il saldo effettivo su Twilio.</p>${labLink()}
  <p>${sala7.missing?.length?'WhatsApp · configurazione mancante in Cloudflare · '+sala7.missing.map(escapeText).join(', '):'WhatsApp configurato. Verifica il numero di prova e la finestra di 24 ore.'}</p>
  <p>Dal telefono di prova entra nella sandbox Twilio con il codice assegnato. Invia un messaggio alla sandbox, poi scegli «Prova i messaggi». Il numero deve coincidere con TEST_MOBILE.</p>
  ${button('Recensioni, chiusure e altre funzioni','refreshOwner()','outline')}`

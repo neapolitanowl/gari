@@ -20,7 +20,12 @@ export async function account(req,env){
  const [row]=await exec(env.DB,`SELECT s.account,p.name,p.provider,p.blocked,p.phone,p.email
  FROM sessions6 s LEFT JOIN people7 p ON s.account=p.account WHERE s.token=? AND s.expires>?`,await digest(id),Date.now())
  if(!row||row.blocked)return null
- if(row.account.startsWith('staff-'))return env.STAFF_KEY&&row.account===await staffId(env)?{staff:true}:null
+ if(row.account.startsWith('staff-'))return env.STAFF_KEY&&row.account===await staffId(env)?{staff:true,owner:true}:null
+ if(row.account.startsWith('team-')){
+  const [access]=await exec(env.DB,`SELECT t.account FROM team9 t JOIN people7 p ON p.account=t.account
+   WHERE t.account=? AND p.email=t.email AND p.blocked=0`,row.account.slice(5))
+  return access?{staff:true,owner:false,actor:access.account}:null
+ }
  if(!row.provider)return null
  return row
 }
@@ -44,7 +49,7 @@ async function signIn(req,env,path){
  const fail=()=>json({error:'access'},401)
  if(path==='/auth/staff'){
   if(!env.STAFF_KEY?.trim())return json({error:'missing_staff_key'},503)
-  if(env.STAFF_KEY.trim().length<16)return json({error:'short_staff_key'},503)
+  if(env.STAFF_KEY.trim().length<10)return json({error:'short_staff_key'},503)
   if(!env.DB)return json({error:'database'},503)
  }
  if(!await limit(req,env,path,path==='/auth/staff'?6:10))return json({},429)
@@ -80,18 +85,22 @@ async function authAPI(env,path,body,token){
  if(!res.ok)throw Error('Authentication failed')
  return res.json()
 }
-async function newSession(env,tok){
+async function newSession(env,tok,oauth){
  if(!tok?.access_token)throw Error()
  const u=await authAPI(env,'user',null,tok.access_token)
  if(!u.id||!(u.phone_confirmed_at||u.email_confirmed_at))throw Error()
- if(env.STAFF_USER_ID&&env.STAFF_KEY?.trim().length>=16&&u.id===env.STAFF_USER_ID.trim()){
+ if(env.STAFF_USER_ID&&env.STAFF_KEY?.trim().length>=10&&u.id===env.STAFF_USER_ID.trim()){
   return issue(env,await staffId(env),Math.min(3600,Number(tok.expires_in)||3600))
  }
  const id='member-'+await digest('gari|'+u.id)
- const method=u.app_metadata?.provider
+ const method=oauth||u.app_metadata?.provider
  const provider=['google','facebook','phone','email'].includes(method)?method:(u.phone_confirmed_at?'phone':'email')
  await remember(env,id,displayName(u.user_metadata?.full_name||u.user_metadata?.name)||'Gari '+id.slice(-6),provider,
   u.email_confirmed_at&&u.email?String(u.email).slice(0,180):null,u.phone_confirmed_at&&u.phone?String(u.phone).slice(0,30):null)
+ if(oauth&&u.email_confirmed_at&&u.email&&u.identities?.some(x=>x.provider===oauth)){
+  const [team]=await exec(env.DB,'SELECT account FROM team9 WHERE account=? AND provider=? AND email=?',id,oauth,u.email)
+  if(team)return issue(env,'team-'+id,Math.min(3600,Number(tok.expires_in)||3600))
+ }
  return issue(env,id,Math.min(3600,Number(tok.expires_in)||3600))
 }
 function redirect(url,cookies=[]){
@@ -113,13 +122,13 @@ export async function auth(req,env,url){
  if(!available.includes(p)||!['google','facebook'].includes(p))return fail()
  const verifier=random(),challenge=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',text.encode(verifier))))).replaceAll('+','-').replaceAll('/','_').replaceAll('=','')
  const q=new URLSearchParams({provider:p,redirect_to:url.origin+'/auth/callback',code_challenge:challenge,code_challenge_method:'s256'})
- return redirect(env.SUPABASE_URL+'/auth/v1/authorize?'+q,[cookie(flowKey,verifier,600)])
+ return redirect(env.SUPABASE_URL+'/auth/v1/authorize?'+q,[cookie(flowKey,p+'.'+verifier,600)])
  }
  if(path==='/auth/callback'&&req.method==='GET'){
- const code=url.searchParams.get('code'),verifier=readCookie(req,flowKey)
- if(!code||!verifier||!available.length)throw Error()
+ const code=url.searchParams.get('code'),[provider,verifier]=(readCookie(req,flowKey)||'').split('.')
+ if(!code||!verifier||!available.includes(provider)||!['google','facebook'].includes(provider))throw Error()
  const data=await authAPI(env,'token?grant_type=pkce',{auth_code:code,code_verifier:verifier})
- return redirect('/#signed',[await newSession(env,data),cookie(flowKey,'',0)])
+ return redirect('/#signed',[await newSession(env,data,provider),cookie(flowKey,'',0)])
  }
  if(req.method!=='POST'||!['/auth/otp','/auth/verify'].includes(path))return fail()
  const {kind,target,code}=await req.json()

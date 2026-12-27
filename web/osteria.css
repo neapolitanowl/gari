@@ -1,0 +1,23 @@
+.feast9,.scores9,.offer9{display:flex;gap:1.25rem;align-items:center;justify-content:center;flex-wrap:wrap;padding:16px 5vw;border-bottom:1px solid var(--line);background:var(--paper);color:var(--red)}
+.feast9{padding:7px 5vw;gap:14px;font:italic 1.19rem Lora,Georgia,serif;overflow:hidden;flex-wrap:nowrap;min-height:46px}
+.feast9 i{height:1px;background:currentColor;opacity:.42;flex:1;max-width:140px}
+.feast9 svg{width:30px;height:30px;animation:rock9 3s ease-in-out infinite alternate;transform-origin:50% 0}
+.feast9 svg+span+svg{animation-delay:-2.6s}
+.feast9.pine svg,.feast9.flag svg:first-of-type{color:var(--green)}
+.feast9.sun svg,.feast9.star svg{color:#a15b0a;transform-origin:center;animation:spin9 18s linear infinite}
+.feast9.egg svg,.feast9.heart svg{animation:lift9 1.9s ease-in-out infinite alternate}
+@keyframes rock9{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+@keyframes spin9{to{transform:rotate(360deg)}}
+@keyframes lift9{to{transform:translateY(-3px) scale(1.09)}}
+@media(prefers-reduced-motion:reduce){.feast9 svg{animation:none!important}}
+.scores9{font-size:.94rem;color:var(--ink);gap:10px 4vw}
+.scores9 a{text-decoration:none}.scores9 a:hover{text-decoration:underline}
+.scores9 b{color:var(--red);margin-left:4px}.scores9 small{color:#73584d;font-size:.71rem;letter-spacing:.03em}
+.offer9{background:#f1e5d0}.offer9 p{margin:0;font:1.3rem Lora,serif;overflow-wrap:anywhere}
+.room9,.post9,#draft9 fieldset{padding:15px;background:#f4eadc;border:1px solid var(--line);margin-block:14px;overflow-wrap:anywhere}
+.room9 label{justify-content:space-between}.room9 input{max-width:98px}
+.outline9{display:flex;flex-wrap:wrap;gap:12px;color:var(--red);font-weight:bold}.outline9 input{max-width:100%}
+#text9,#promo9{width:100%;resize:vertical}
+#draft9 input,#draft9 select{margin-bottom:7px}
+.desk7 label:has(#text9){flex-direction:column;align-items:stretch}
+@media(max-width:600px){.scores9{font-size:.86rem;padding-inline:8px}.feast9{gap:8px;font-size:1rem}.feast9 svg{width:24px}.desk7 .tabs7 button{padding:9px 3px}}

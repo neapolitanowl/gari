@@ -40,16 +40,22 @@ const pair8=[
 function match8(d,l=lang){
  const text=[d.name,d.description].join(' ').toLowerCase()
  const j=pair8.findIndex(r=>r[0].test(text)),row=pair8[j]
- return {j,name:row[1],note:row[2+langs.indexOf(l)]}
+ const bottle=pick9(d,j)
+ return {j,name:bottle?.name||((state4.board?.hasCellar||cellar9().length)?L('Chiedi in sala','Ask the team','Frag im Restaurant','Consulta al equipo','Demandez en salle'):row[1]),note:bottle?L('Dalla cantina di Gari','From Gari’s cellar','Aus Garis Weinkeller','De la bodega de Gari','De la cave de Gari'):row[2+langs.indexOf(l)]}
 }
 function tableWine8(){
  const list=activeDishes().map(d=>match8(d).j)
  if(isSample())list.push(3,3,4,4,0)
  const main=list.filter(i=>i!==0)
  const j=!list.length?7:!main.length?0:main.every(i=>i===main[0])?main[0]:main.filter(i=>i===2).length>main.length/2?2:main.includes(5)||main.includes(1)?5:main.includes(4)&&main.includes(2)?4:7
- return `<aside class="wine table8" ${pairings?'':'hidden'}><div><small>${T.forAll8}</small><h3>${pair8[j][1]}</h3>${T.checkWine8}</div></aside>`
+ const bottles=cellar9().filter(w=>w.available)
+ const votes=activeDishes().map(d=>match8(d).name),tie=pick9({},j)?.id
+ const score=w=>votes.filter(name=>name===w.name).length+(tie===w.id ? 0.5 : 0)
+ if(!bottles.length&&(state4.board?.hasCellar||cellar9().length))return ''
+ const main9=bottles.sort((a,b)=>score(b)-score(a))[0]
+ return `<aside class="wine table8" ${pairings?'':'hidden'}><div><small>${T.forAll8}</small><h3>${escapeText(main9?.name||((state4.board?.hasCellar||cellar9().length)?T.checkWine8:pair8[j][1]))}</h3>${T.checkWine8}</div></aside>`
 }
 function wine8(d){
  const p=match8(d)
- return `<div class="wine" ${pairings?'':'hidden'}>${glass} ${p.name} · ${p.note}</div>`
+ return `<div class="wine" ${pairings?'':'hidden'}>${glass} ${escapeText(p.name)} · ${p.note}</div>`
 }

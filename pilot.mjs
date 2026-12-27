@@ -1,3 +1,6 @@
+import {dishReturns} from './returning.mjs'
+import {readBoard} from './assist.mjs'
+import {room} from './room.mjs'
 import {account,auth,providers,purge,limit,visitor,displayName} from './account.mjs'
 import {refresh,translate} from './feeds.mjs'
 import {trial} from './trial.mjs'
@@ -5,7 +8,7 @@ import {contact} from './contacts.mjs'
 import {route8} from './travel.mjs'
 import {sala} from './sala.mjs'
 import app,{plan,bookingText} from './dist/server/index.js'
-import {deliver} from './channels.mjs'
+import {deliver,missingWA,messageLimit} from './channels.mjs'
 const scope='gari-pilot'
 const rome=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})
 async function record(env,dedupe,template,vars){
@@ -46,6 +49,10 @@ async function handle(req,env,ctx){
  const url=new URL(req.url),path=url.pathname,headers=new Headers(req.headers)
  const post=req.method==='POST'
  if(!post&&!['GET','HEAD'].includes(req.method))return deny(405)
+ if(path==='/api/photo'&&post){
+  if(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||!(await account(req,env))?.staff)return deny()
+  return readBoard(req,env)
+ }
  if(post&&(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||headers.get('content-type')!=='application/json'))return deny()
  if(post&&Number(headers.get('content-length'))>10000)return deny(413)
  if(path.startsWith('/auth/'))return auth(req,env,url)
@@ -60,6 +67,10 @@ async function handle(req,env,ctx){
   if(!remote.ok||!/^image\/(png|jpeg|gif)/.test(type))return deny(502)
   return new Response(remote.body,{headers:{'content-type':type,'cache-control':'no-store'}})
  }
+ if(path==='/api/room'&&!post){
+  const [b]=await env.DB.batch([env.DB.prepare("SELECT settings FROM gari_guests WHERE scope=? AND guest='sala'").bind(scope)])
+  return Response.json({room:await room(env.DB,rome()),closed:JSON.parse(b.results[0]?.settings||'{}').closed||[]},{headers:{'cache-control':'no-store'}})
+ }
  const identity=await account(req,env)
  const user=identity?.staff?'staff':'guest'
  let body,cmd
@@ -70,9 +81,15 @@ async function handle(req,env,ctx){
   if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))return deny(400)
  }
  if(path==='/api/route'&&post)return route8(req,env,cmd)
+ if(path==='/api/past'&&post){
+  if(!identity?.staff||!Number.isInteger(cmd.version))return deny()
+  const [r]=await env.DB.batch([env.DB.prepare('SELECT snapshot FROM menu_history9 WHERE version=?').bind(cmd.version)])
+  if(!r.results.length)return deny(404)
+  return Response.json(JSON.parse(r.results[0].snapshot).items.filter(d=>d.active),{headers:{'cache-control':'no-store'}})
+ }
  if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd,{
-   methods:providers(env),
-   missing:['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN','WHATSAPP_FROM','TEST_MOBILE','ALLOW_SEND','ALLOW_LAB'].filter(k=>k.startsWith('ALLOW_')?env[k]!=='YES':!env[k])
+   owner:!!identity.owner,methods:providers(env),
+   ai:!!(env.AI||env.VISION_API_KEY),cap:messageLimit(env),missing:missingWA(env)
  }):deny()
  if(path.startsWith('/trial/')){
   if(path==='/trial/stats'&&post&&!await limit(req,env,'stats',25))return deny(429)
@@ -121,8 +138,9 @@ async function handle(req,env,ctx){
  }
  const input=new Request(url,{method:req.method,headers,body})
  const response=await app.fetch(input,{DB:env.DB,PILOT_ROLE:user,
-  VISITOR_OPS:who?.ops,STATIC_MAP:!!env.GOOGLE_STATIC_MAP_KEY,ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',CONTACT:details,VERIFIED:{phone:who?.phone||'',email:who?.email||''},
+  VISITOR_OPS:who?.ops,ROOM:await room(env.DB,rome()),STATIC_MAP:!!env.GOOGLE_STATIC_MAP_KEY,ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',CONTACT:details,VERIFIED:{phone:who?.phone||'',email:who?.email||''},
   PUBLIC_VIEW:!who,PROVIDERS:user==='guest'?providers(env):[]})
+ if(response.ok&&cmd?.op==='board'&&env.ALLOW_DISH_TEST==='YES')ctx.waitUntil(dishReturns(env))
  if(byStaff)return response.ok?Response.json({ok:true}):response
  if(who?.cookie&&response.ok)response.headers.set('Set-Cookie',who.cookie)
  if(response.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'&&user==='staff'){
@@ -144,5 +162,5 @@ export default {
   return response
  },
  async scheduled(event,env,ctx){
- ctx.waitUntil(Promise.all([purge(env),refresh(env),...(event.cron==='0 9 * * *'?[schedule(env)]:[])]))}
+ ctx.waitUntil(Promise.all([purge(env),refresh(env),dishReturns(env),...(event.cron==='0 9 * * *'?[schedule(env)]:[])]))}
 }

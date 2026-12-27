@@ -50,7 +50,7 @@ async function access7(form,mode){
   submit.disabled=false
   byId('loginStatus').textContent=mode==='staff'?(err.status===429?'Troppi tentativi. Riprova tra 15 minuti.':({
     missing_staff_key:'STAFF_KEY non presente nel Worker di produzione. Chiedi a Dom di configurarla.',
-    short_staff_key:'STAFF_KEY troppo corta. Dom deve impostare una password di almeno 16 caratteri.',
+    short_staff_key:'STAFF_KEY troppo corta. Dom deve impostare una password di almeno 10 caratteri.',
     database:'Accesso non disponibile. Controllare il binding DB e la migrazione pilot.sql.',
     access:'Nome utente o password non corretti.'
   }[err.message]||'Accesso non disponibile. Controlla la connessione e riprova.')):T.error6

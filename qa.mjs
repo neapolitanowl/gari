@@ -73,6 +73,7 @@ assert.equal(run("datesView().includes('Prossimi messaggi')"),false)
 assert(!run("quotePanel().includes('Pausa')"))
 console.log('PASS five languages, profile, archive, desk, menu toggle, carousel controls')
 const mem=new DatabaseSync(':memory:')
+for(const f of fs.readdirSync("drizzle").filter(f=>f.endsWith(".sql")))mem.exec(fs.readFileSync("drizzle/"+f,"utf8"))
 mem.exec(fs.readFileSync('pilot.sql','utf8'))
 const testDB={...DB,prepare(sql){return sql.includes('pilot_sends')?{bind:(...args)=>()=>({results:mem.prepare(sql).all(...args)})}:DB.prepare(sql)}}
 const tpl='HX'+'1'.repeat(32)

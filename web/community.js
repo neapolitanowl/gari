@@ -97,7 +97,7 @@ async function readGoogle(){
  if(!url)throw Error()
  const link=(u,label)=>safeURL(u)?ext(safeURL(u),escapeText(label),''):escapeText(label)
  const note=L('Ordine di pertinenza. Google non verifica le recensioni ma controlla quelle false.','Relevance order. Google checks for fake reviews but does not verify reviews.','Nach Relevanz. Google prüft auf Fälschungen, verifiziert Rezensionen aber nicht.','Por relevancia. Google detecta reseñas falsas pero no verifica las opiniones.','Par pertinence. Google détecte les faux avis mais ne vérifie pas les avis.')
- el.innerHTML='<h3>'+ext(url,'Google Maps','')+'</h3><p>'+note+'</p>'+result.attributions.map(a=>link(a.providerUri,a.provider)).join(' · ')+result.reviews.map(r=>{
+ el.innerHTML='<h3>'+ext(url,'Google Maps','')+(result.rating&&result.count?' · '+Number(result.rating).toLocaleString(lang)+' / 5 ★ ('+Number(result.count)+')':'')+'</h3><p>'+note+'</p>'+result.attributions.map(a=>link(a.providerUri,a.provider)).join(' · ')+result.reviews.map(r=>{
  const a=r.authorAttribution||{},photo=safeURL(a.photoUri)
  const diff=r.text?.text!==r.originalText?.text
  return '<blockquote>'+escapeText(r.text?.text)+'<cite>'+(photo?'<img width="32" height="32" referrerpolicy="no-referrer" alt="" src="'+photo+'"> ':'')+link(a.uri,a.displayName)+' · '+escapeText(r.rating)+' ★ · '+escapeText(r.relativePublishTimeDescription)+' · '+link(r.googleMapsUri||result.url,'Google Maps')+'</cite>'+(diff?'<details><summary>'+L('Traduzione · originale','Translated · original','Übersetzung · Original','Traducción · original','Traduction · original')+'</summary>'+escapeText(r.originalText?.text)+'</details>':'')+'</blockquote>'

@@ -1,5 +1,8 @@
 # Testing the three channels
 
+
+Use SETUP.md for the current Cloudflare dashboard instructions. The local command-line sender runs outside D1 and cannot enforce the deployed WhatsApp budget. The returning-dish test is separate from the older sample scheduler.
+
 ## Zero-cost checks
 
 Run npm test on Node 24. The test double checks payloads, disabled sending, provider rejection, a staff template, a scheduled family greeting and duplicate prevention. The tests do not prove handset delivery. The separate Gmail self-test used the booking formatter and reached the owner's own inbox. It did not exercise Resend.

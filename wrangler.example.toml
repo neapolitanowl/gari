@@ -11,3 +11,6 @@ database_id = "REPLACE_WITH_DATABASE_ID"
 migrations_dir = "drizzle"
 [triggers]
 crons = ["0 9 * * *", "17 * * * *"]
+
+[ai]
+binding = "AI"
