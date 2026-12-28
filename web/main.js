@@ -16,7 +16,7 @@ function render(l=lang){
  <div class="actions">${topAccount()}${button(T.book,"calendar()","reserve")}
  <select aria-label="Lingua / Language" onchange="render(this.value)">${langs.map(k=>`<option value="${k}" ${lang===k?'selected':''}>${k.toUpperCase()}</option>`).join('')}</select></div></header>
  <main>${feast9(today)}${location.hash.startsWith('#evento/')?eventDetail11():menu?menuBoard():location.hash==='#chi-siamo'?newspaper8():navHome()}</main>
- <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.live&&safeURL(state4.privacy)?ext(safeURL(state4.privacy),'Privacy',''):''}</footer>${banner()}`
+ <footer>${button(T.nap8,'pastDishes()','')}${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.live&&safeURL(state4.privacy)?ext(safeURL(state4.privacy),'Privacy',''):''}</footer>${banner()}`
 }
 function show(title,body,ownerMode=false){
  dlg.lang=ownerMode?'it':lang

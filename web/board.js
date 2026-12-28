@@ -45,5 +45,5 @@ function menuBoard(){
  <p class="muted">${T.allergy}</p><div class="flex">${button(T.table,'calendar()')}${isSample()?`<a class="txt" href="https://www.instagram.com/gari_osteria_giappoletana/p/DfDLom5x2U-/" rel="noopener" target="_blank">${T.source}</a>`:''}</div></div>
  <div class="food"><figure><img src="p11.jpg" alt="Gari · Napoli"><figcaption><span>${T.archive}</span><b>Napoli · Rione Alto</b></figcaption></figure></div></section>
  <section class="return" id="ritorni"><div class="post">${postArt()}</div>
- <div class="requests"><h2 lang="nap">Quanno ’o rifaje?</h2>${watchButton()}</div></section>`
+ <div class="requests"><h2 lang="nap"><button class="call13" onclick="pastDishes()">Quanno ’o rifaje?</button></h2>${watchButton()}</div></section>`
 }

@@ -3,12 +3,14 @@ export async function setRoom(db,{day,total,seats}){
  if(day!=='*'&&!okDay(day))return false
  if(!Number.isInteger(total)||total<0||total>100||!Number.isInteger(seats)||seats<1||seats>8)return false
  const [r]=await db.batch([db.prepare(`INSERT INTO room9(day,total,seats)
- SELECT ?,?,? WHERE NOT EXISTS (
+ SELECT ?,?,? WHERE (?='*' OR NOT EXISTS(
+ SELECT 1 FROM gari_guests g,json_each(g.settings,'$.closed') j
+ WHERE g.scope='gari-pilot' AND g.guest='sala' AND j.value=?)) AND NOT EXISTS (
  SELECT day FROM occupied12 WHERE 1
  AND day>=? AND (day=? OR (?='*' AND day NOT IN (SELECT day FROM room9)))
  GROUP BY day,minute HAVING SUM(1+(party-1)/CAST(? AS INTEGER))>?)
  ON CONFLICT(day) DO UPDATE SET total=excluded.total,seats=excluded.seats RETURNING day`)
- .bind(day,total,seats,new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'}),day,day,seats,total)])
+ .bind(day,total,seats,day,day,new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'}),day,day,seats,total)])
  return !!r.results.length
 }
 export async function room(db,today){

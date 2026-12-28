@@ -6,7 +6,7 @@
 
 **Release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
 
-This release applies to neapolitanowl/gari main after PR #7 (dd848f2df1d1). The following steps cover the existing public preview. Use fictional bookings.
+This release applies to neapolitanowl/gari main after PR #8. The following steps cover the existing public preview. Use fictional bookings.
 
 ## 1. Push and deploy
 
@@ -15,14 +15,14 @@ Use the patch **or** the full ZIP. With the patch in Downloads, run these comman
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/tavoli
-git apply --check ~/Downloads/Gari-tavoli.patch
-git apply --index ~/Downloads/Gari-tavoli.patch
+git switch -c fix/giornale
+git apply --check ~/Downloads/Gari-giornale.patch
+git apply --index ~/Downloads/Gari-giornale.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
-git push -u origin feat/tavoli
-gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
+git commit -m "fix: restore calendar choices, stabilise press updates and open dish alerts directly"
+git push -u origin fix/giornale
+gh pr create --base main --title "Gari | Calendar controls, press refresh, Chi siamo, dish alerts and Node 24" --body-file PULL_REQUEST.md
 ~~~
 
 If a check fails, stop before committing. For the ZIP, copy the contents of gari/ including dotfiles into the feature branch. Replace both git apply commands with `git add -A`. The last command requires GitHub CLI. You can also open the pull request in GitHub using the same title and PULL_REQUEST.md.

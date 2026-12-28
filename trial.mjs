@@ -29,7 +29,7 @@ export async function trial(req,env,user,url,body){
  const [counts,sources]=await env.DB.batch([env.DB.prepare('SELECT event,dimension,value,sum(total) AS n FROM counts6 WHERE day>? GROUP BY event,dimension,value').bind(new Date(Date.now()-30*864e5).toISOString().slice(0,10)),env.DB.prepare('SELECT source,updated FROM sources6 WHERE updated>?').bind(0)])
  return json({channels:channels(env),counts:counts.results,sources:sources.results})
  }
- if(p==='/trial/refresh'&&req.method==='POST'&&await limit(req,env,'refresh',3))return json(await refresh(env))
+ if(p==='/trial/refresh'&&req.method==='POST')return await limit(req,env,'refresh',3)?json(await refresh(env)):json({},429)
  if(p==='/trial/test'&&req.method==='POST'&&channels(env).some(x=>x.id===body?.channel)&&body.confirm===true&&typeof body.body==='string'&&body.body.startsWith('[PROVA GARI] ')&&body.body.length<375){
  if(body.channel!=='email'&&String(body.destination||'').replace(/[\s().-]/g,'')!==env.TEST_MOBILE)return json({},422)
  if(!await limit(req,env,'send',3))return json({},429)

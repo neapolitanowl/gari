@@ -32,7 +32,7 @@ function multilingual(o,max){
 }
 export function curate(entries){
  return entries.slice(0,80).filter(x=>x.approved===true&&['article','review'].includes(x.kind)&&link(x.url))
- .map(x=>({kind:x.kind,text:multilingual(x.text,x.kind==='review'?115:350),title:multilingual(x.title,85),who:clean(x.who,65),where:clean(x.where,48),url:link(x.url),date:clean(x.date,10),score:(x.funny===true?4:0)+(x.featured===true?8:0)+Math.min(5,Number(x.rating)||0)}))
+ .map(x=>({kind:x.kind,text:multilingual(x.text,x.kind==='review'?115:350),title:multilingual(x.title,85),who:clean(x.who,65),where:clean(x.where,48),url:link(x.url),date:clean(x.date,10),score:(x.funny===true?8:0)+(x.featured===true?8:0)+Math.min(5,Number(x.rating)||0)}))
  .filter(x=>x.where&&x.text.it&&(x.kind==='article'?x.title.it:x.who))
  .sort((a,b)=>b.score-a.score||b.date.localeCompare(a.date)).slice(0,15)
 }
@@ -52,6 +52,7 @@ export async function translate(rows,env,previous){
  }
 }
 const getRows=async env=>(await env.DB.batch([env.DB.prepare('SELECT * FROM sources6 WHERE updated>?').bind(Date.now()-48*3600000)]))[0].results
+const known13=url=>(/^(https:\/\/)(www\.)?(napolissimi\.com\/gari\/?$|aiscampania\.it\/\?p=(13713|13952)$|aisnapoli\.it\/event\/29-dicembre-senzaconfini-da-gari-osteria-giappoletana\/?$|napolike\.it\/dove-mangiare-sushi-a-napoli-migliori-ristoranti-da-provare\/?$)/i.test(url))
 export async function refresh(env){
  const version=/^v\d+\.0$/.test(env.GRAPH_VERSION||'')?env.GRAPH_VERSION:'v25.0'
  const tasks=[]
@@ -66,13 +67,18 @@ export async function refresh(env){
  let result=await read()
  if(name==='stampa'){
   const prev=JSON.parse(old.find(x=>x.source===name)?.payload||'[]')
-  result=[...result,...prev.filter(p=>!result.some(e=>e.url===p.url))].slice(0,40)
+  const {items,failed,total}=result
+  const fresh=items.filter(r=>!known13(r.url)&&!prev.some(e=>e.url===r.url))
+  const warning=failed.length?' · '+failed.join(', ')+(failed.length===1?' non disponibile.':' non disponibili.')+' I ritagli salvati restano consultabili.':''
+  report[name]=`Fonti consultate: ${total-failed.length} su ${total} · Nuovi articoli: ${fresh.length}${warning}`
+  if(!fresh.length)continue
+  result=[...fresh,...prev].slice(0,60)
  }
  if(name!=='stampa')await translate(result,env,JSON.parse(old.find(x=>x.source===name)?.payload||'[]'))
  await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO sources6 (source,payload,updated) VALUES(?,?,?)').bind(name,JSON.stringify(result),Date.now())])
  if(name==='Facebook'||name==='Instagram')social.push(...result)
- report[name]=result.length
- }catch{report[name]='errore'}
+ if(name!=='stampa')report[name]=result.length
+ }catch{report[name]=name==='stampa'?'Aggiornamento interrotto. Controlla le fonti e il database.':'errore'}
  }
  if(social.length){
   try{const n=await syncSocial12(env,social);if(n)report.Serate=n}catch{report.Serate='errore'}
@@ -86,7 +92,7 @@ export async function content(env,staff=false){
  const posts=rows.filter(r=>!r.kind).sort((a,b)=>b.date.localeCompare(a.date)).filter(x=>{
  const key=x.text.it.toLowerCase().slice(0,55);if(seen.has(key))return false;seen.add(key);return true
  })
- const chosen=await select12(env,rows.filter(x=>x.kind),staff)
+ const chosen=await select12(env,rows.filter(x=>x.kind&&(x.kind!=='article'||!known13(x.url))),staff)
  return {posts,reviews:chosen.filter(x=>x.kind==='review'),press:chosen.filter(x=>x.kind==='article'),google:!!(env.PLACES_KEY&&env.PLACE_ID)}
 }
 export async function googleReviews(env,lang,staff=false){

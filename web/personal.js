@@ -62,16 +62,35 @@ function isSample(){return !!state4.board&&!state4.board.hideSample&&!state4.liv
 function activeDishes(){return state4.board?.items?.filter(i=>i.active)||[]}
 function specialDish(i){return `<aside class="special"><small>${isSample()?T.extra:T.menu}</small><p>${htmlText(i.name)} · ${htmlText(i.price)} €</p>${htmlText(i.description||'')}${foodLabel12(i.allergens)}${wine8(i)}</aside>`}
 function watchButton(){return button(T.returnBtn,'pastDishes()','outline')}
+function menuArchive13(staff=false){
+ const board=state4.board,items=[...(board?.items||[])]
+ if(board&&!state4.live){
+  for(let i=0;i<5;i++){
+   const id='course-'+(i+1)
+   if(!items.some(d=>d.id===id||norm9(d.name)===norm9(sampleName12(i)))){
+    items.push({id,name:staff?sampleName12(i):T['course'+(i+1)],active:!board.hideSample&&board.historic?.[i+1]?.active!==false})
+   }
+  }
+ }
+ return items.sort((a,b)=>a.name.localeCompare(b.name,staff?'it':lang))
+}
 function pastDishes(){
- const items=state4.board?.items.filter(i=>!i.active)||[]
- show(T.returnBtn,`<p>${items.length?T.oldMenu:T.nothing}</p><form id="watches" onsubmit="event.preventDefault();saveWatches(this)">${items.map(i=>`<label class="tick line"><input type="checkbox" name="watch" value="${i.id}" ${prefs().watches?.includes(i.id)?'checked':''}>${htmlText(i.name)}</label>`).join('')}${selected9()}<button class="btn">${T.save}</button></form>`)
+ const items=menuArchive13(),chosen=new Set(prefs().watches||[])
+ const group=(active,title)=>{
+  const rows=items.filter(d=>!!d.active===active)
+  return rows.length?`<fieldset><legend>${title} · ${rows.length}</legend>${rows.map(i=>`<label class="tick line"><input type="checkbox" name="watch" value="${htmlText(i.id)}" ${chosen.has(i.id)?'checked':''}>${htmlText(i.name)}</label>`).join('')}</fieldset>`:''
+ }
+ const tip=L('Scegli i tuoi preferiti, anche quelli di oggi. Se attivi gli avvisi, ti scriviamo la prossima volta che tornano in lavagna.','Pick your favourites, including today’s dishes. With alerts on, we’ll tell you next time they return.','Wähle auch aktuelle Lieblingsgerichte aus. Mit aktivierten Hinweisen erfährst du, wenn sie wiederkommen.','Elige tus favoritos, también los de hoy. Activa los avisos para saber cuándo vuelven.','Choisis tes favoris, même ceux du jour. Active les alertes pour savoir quand ils reviennent.')
+ show(T.nap8,items.length?`<p>${tip}</p><form id="watches" onsubmit="event.preventDefault();saveWatches(this)">
+ ${group(true,T.now)}${group(false,L('Dalle lavagne passate','Previously on the menu','Früher auf der Karte','De cartas anteriores','Les anciennes ardoises'))}
+ ${selected9()}<button class="btn">${T.save}</button></form>`:L('Ancora nessun piatto in archivio.','No dishes saved yet.','Noch keine Gerichte gespeichert.','Todavía no hay platos.','Aucun plat enregistré.'))
 }
 async function saveWatches(f){
  if(state4.pilot&&!state4.signedIn&&!state4.staff)return profile()
- const ok=await sync4({op:'prefs',prefs:{...prefs(),lang,dishAlerts:(f.elements.dishAlerts?.checked??prefs().dishAlerts)===true,watches:[...new FormData(f).getAll('watch'),...(prefs().watches||[]).filter(id=>activeDishes().some(d=>d.id===id)&&f.elements.keepActive?.checked)]}})
+ const ok=await sync4({op:'prefs',prefs:{...prefs(),lang,dishAlerts:(f.elements.dishAlerts?.checked??prefs().dishAlerts)===true,watches:new FormData(f).getAll('watch')}})
  if(ok){render();show(T.returnBtn,`<p>${prefs().watches?.length?T.saved:'✓'}</p>${selectedDishes()}${button(T.close,'dlg.close()')}`)}else show(T.returnBtn,T.nosave)
 }
-function selectedDishes(){return (state4.board?.items||[]).filter(i=>prefs().watches?.includes(i.id)).map(i=>`<p>${htmlText(i.name)}${i.active?' · '+T.now:''}</p>`).join('')}
+function selectedDishes(){return menuArchive13().filter(i=>prefs().watches?.includes(i.id)).map(i=>`<p>${htmlText(i.name)}${i.active?' · '+T.now:''}</p>`).join('')}
 function desk(){
  if(!state4.admin)return ''
  const a=state4.admin
@@ -99,7 +118,5 @@ setInterval(()=>{
 },7000)
 
 function selected9(){
- const active=activeDishes().filter(i=>prefs().watches?.includes(i.id))
- return (active.length?`<label class="tick"><input name="keepActive" type="checkbox" checked>${T.now} · ${active.map(d=>escapeText(d.name)).join(', ')}</label>`:'')+
- (state4.live?liveAlert10():state4.verified?.phone?`<label class="tick"><input name="dishAlerts" type="checkbox" ${prefs().dishAlerts?'checked':''}>${L('Avvisami su WhatsApp quando tornano questi piatti. In prova solo su numeri autorizzati.','WhatsApp me when these dishes return. Trial devices only.','Bei Rückkehr per WhatsApp informieren. Nur für Testnummern.','Avísame por WhatsApp cuando vuelvan. Solo números de prueba.','Me prévenir par WhatsApp à leur retour. Numéros de test uniquement.')}</label>`:`<p class="muted">${L('Per gli avvisi WhatsApp di prova accedi con un cellulare verificato.','Sign in with a verified phone for trial WhatsApp alerts.','Für WhatsApp-Tests mit bestätigter Nummer anmelden.','Accede con un móvil verificado para probar WhatsApp.','Connectez-vous avec un numéro vérifié pour tester WhatsApp.')}</p>`)
+ return (state4.live?liveAlert10():state4.verified?.phone?`<label class="tick"><input name="dishAlerts" type="checkbox" ${prefs().dishAlerts?'checked':''}>${L('Avvisami su WhatsApp quando tornano questi piatti. In prova solo su numeri autorizzati.','WhatsApp me when these dishes return. Trial devices only.','Bei Rückkehr per WhatsApp informieren. Nur für Testnummern.','Avísame por WhatsApp cuando vuelvan. Solo números de prueba.','Me prévenir par WhatsApp à leur retour. Numéros de test uniquement.')}</label>`:`<p class="muted">${L('Per gli avvisi WhatsApp di prova accedi con un cellulare verificato.','Sign in with a verified phone for trial WhatsApp alerts.','Für WhatsApp-Tests mit bestätigter Nummer anmelden.','Accede con un móvil verificado para probar WhatsApp.','Connectez-vous avec un numéro vérifié pour tester WhatsApp.')}</p>`)
 }

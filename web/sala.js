@@ -32,13 +32,13 @@ function month7(){
  for(const v of sala7.visits)if(open7(v)||v.status==='visited')count[v.day]=(count[v.day]||0)+v.party
  const grid=Array.from({length:until},(_,i)=>{
   const d=plus7(key(first),i)
-  return `<button ${d===selected7?'aria-pressed="true"':'aria-pressed="false"'} onclick="selected7='${d}';paint7()" class="${shut(parse(d))?'shut7':''}">${shut(parse(d))?'<s>'+(i+1)+'</s>':i+1}<span>${count[d]||'·'}</span></button>`
+  return `<button ${d===selected7?'aria-pressed="true"':'aria-pressed="false"'} onclick="picked13=true;selected7='${d}';paint7()" class="${shut(parse(d))?'shut7':''}">${shut(parse(d))?'<s>'+(i+1)+'</s>':i+1}<span>${count[d]||'·'}</span></button>`
  }).join('')
  const bookings=sala7.visits.filter(v=>v.day===selected7)
  return `<div class="split7"><div><div class="bar">${button('‹','shift7(-1)','circle')}<b>${fmt(it7(selected7,{month:'long',year:'numeric'}))}</b>${button('›','shift7(1)','circle')}</div>
  <div class="month7">${['L','M','M','G','V','S','D'].map(day=>'<b>'+day+'</b>').join('')}${'<i></i>'.repeat((first.getDay()+6)%7)}${grid}</div>
  <p class="muted">Sotto la data trovi i coperti, inclusi quelli in attesa.</p>
- ${button('Oggi','selected7=sala7.today;paint7()','mini7')}</div><div><h3>${it7(selected7,{weekday:'long',day:'numeric',month:'long'})}</h3>
+ ${button('Oggi','picked13=true;selected7=sala7.today;paint7()','mini7')}</div><div><h3>${it7(selected7,{weekday:'long',day:'numeric',month:'long'})}</h3>
  ${shut(date)?'<p>Chiuso</p>':''}${capacity9()}${bookings.map(booking7).join('')||'<p>Nessuna prenotazione per questa data.</p>'}</div></div>`
 }
 function shift7(n){
@@ -104,7 +104,7 @@ function guestCard11(u,i,open=false){
   const history=sala7.visits.filter(v=>v.guest===u.account)
   const field=(label,value)=>value?'<div><b>'+label+'</b> · '+e(value)+'</div>':''
   const dates=(u.dates||[]).map(d=>d.date+' · '+typeLabel(d.type)).join(', ')
-  const watches=(state4.board?.items||[]).filter(d=>u.watches?.includes(d.id)).map(d=>d.name).join(', ')
+  const watches=menuArchive13(true).filter(d=>u.watches?.includes(d.id)).map(d=>d.name).join(', ')
   return `<details id="guest11-${i}" ${open?"open":""}><summary>${e(u.name)} · ${source7[u.provider]||'Gari'} ${u.blocked?' · Sospeso':''}</summary>
   ${warning12(u.dining)}${linked12(u)}
   ${history.map(v=>warning12(v.dining)).join('')}

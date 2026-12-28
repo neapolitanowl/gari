@@ -1,18 +1,16 @@
 ## Changes
 
-- Group bookings by dinner date with combined status and date filters, compact details, linked guest profiles, and time-limited web request information.
-- Calculate available tables across overlapping two-hour sittings, enforce capacity at confirmation, block regular and exceptional closures, and separate the calendar controls.
-- Make the historical preview menu manageable. Add kitchen-reviewed allergen labels, optional guest preferences, and booking-specific notes.
-- Import dated offers from authorised social feeds and moderate incoming coverage alongside existing selections.
-- Expand Chi siamo, give articles a torn-paper layout, improve route fallbacks, and offer a branded booking card via native sharing.
+- Restore all four service-date choices, keep closed days visible but disabled, and protect weekly and exceptional closures on the server.
+- Keep saved press clippings available if a publisher fails. Add two WordPress sources, dated and translated selections, staff highlights, and newest-first ordering.
+- Redesign Chi siamo as an illustrated newspaper and open AIS dinner stories on the site.
+- Open the dish picker in one tap, including current dishes, archived dishes, event specials, and the historical preview menu.
+- Upgrade actions/setup-node to v7.2.0 in test, pilot, and live jobs.
 
 ## Verification
 
-- [ ] Run `npm test` on Node 24. Check pilot.sql on a disposable copy of the existing schema.
-- [ ] Confirm two bookings at 20.00 against four tables, fill the slot, and check availability again at 22.00.
-- [ ] Check mobile filters, closures, linked profiles, allergen edits, cancellations, and the 24-hour staff access limit.
-- [ ] Verify a real address, a mobile share, one test social post, and authorised review feeds in the pilot before switching on live services.
+- [x] Automated tests with Node 24, including closure rules, press outages, moderation, and dish identifiers.
+- [x] Chromium checks for desktop, mobile, date selection, review sorting, and saved favourites.
+- [x] Local Cloudflare builds for both targets.
+- [ ] Run GitHub Actions on the merged revision, then check the pilot on Nello’s phone.
 
-## Rollout
-
-Use the existing pilot workflow, which applies the new D1 objects before deploying. Keep live messaging off for the pilot. Review the privacy notice and data handling before accepting real bookings. See [TAVOLI.md](TAVOLI.md) for provider settings, acceptance checks, and rollback.
+No additional secret or database migration is required. See [GIORNALE.md](GIORNALE.md).

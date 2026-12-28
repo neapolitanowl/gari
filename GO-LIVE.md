@@ -4,20 +4,20 @@
 
 ## 1. Update the working preview first
 
-This release targets neapolitanowl/gari main after PR #7 (dd848f2df1d1). Use Node 24. Keep the old branch intact if your local main has uncommitted work. Save the patch to Downloads. The ZIP is an alternative full tree including dotfiles. Use one method.
+This release targets neapolitanowl/gari main after PR #8. Use Node 24. Keep the old branch intact if your local main has uncommitted work. Save the patch to Downloads. The ZIP is an alternative full tree including dotfiles. Use one method.
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/tavoli
-git apply --check ~/Downloads/Gari-tavoli.patch
-git apply --index ~/Downloads/Gari-tavoli.patch
+git switch -c fix/giornale
+git apply --check ~/Downloads/Gari-giornale.patch
+git apply --index ~/Downloads/Gari-giornale.patch
 npm test
 git diff --cached --check
 git diff --cached --stat
-git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
-git push -u origin feat/tavoli
-gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
+git commit -m "fix: restore calendar choices, stabilise press updates and open dish alerts directly"
+git push -u origin fix/giornale
+gh pr create --base main --title "Gari | Calendar controls, press refresh, Chi siamo, dish alerts and Node 24" --body-file PULL_REQUEST.md
 ~~~
 
 For the ZIP, copy the contents of gari/ into the clean feature branch, including .github, and replace the two git apply commands with `git add -A`. GitHub CLI is optional. If using a token for git push, it must allow workflow changes. Back up D1 privately before rollout. Keep all exports outside Git.
@@ -45,7 +45,7 @@ Use the included manual [Deploy Gari live](https://github.com/neapolitanowl/gari
 | VISION_API_KEY | Optional. Google Vision provides word confidence for automatic new dishes. Existing matching dishes can use the Workers AI binding. |
 | ALLOW_LAB, ALLOW_DISH_TEST, TEST_OPT_IN, ALLOW_SEND, ALLOW_DISH_SEND | Leave unset or NO until the relevant service has passed checks. Live blocks the trial message lab and demo scheduler. |
 
-4. Populate wines, prices, and dishes in the live dashboard. Set a Tuesday–Saturday date in Calendario, enter total tables and seats per table, and save for **Tutte le sere salvo eccezioni**. Set exceptions as required. Until configured, dates are unavailable. Two-hour sittings, 1–8 people, half-hour slots 20.00–22.30, Europe/Rome, up to 90 days ahead. Verify these assumptions with Nello. Only confirmations consume capacity. A group of five needs two four-seat tables. There is no table-by-table plan or Google Calendar synchronisation.
+4. Populate wines, prices, and dishes in the live dashboard. Set a Tuesday–Saturday date in Calendario, enter total tables and seats per table, and save for **Tutte le sere**. Set exceptions as required. Until configured, dates are unavailable. Two-hour sittings, 1–8 people, half-hour slots 20.00–22.30, Europe/Rome, up to 90 days ahead. Verify these assumptions with Nello. Only confirmations consume capacity. A group of five needs two four-seat tables. There is no table-by-table plan or Google Calendar synchronisation.
 5. For a custom domain later, bind the new host to the same Worker in Cloudflare, change PUBLIC_URL, update the Supabase site and allowed callback `<origin>/auth/callback`, OAuth provider settings as needed, and the Twilio webhook. Existing browser sessions are host-specific. No source edit is needed. For an account transfer, freeze edits, export the live D1 privately, restore it to a separate database, validate counts, update GitHub secrets, redeploy, reconfigure runtime secrets, test, then switch traffic. Keep the existing Supabase project where possible. New provider IDs require account migration and staff reauthorisation. Never copy pilot sessions or guests into the live service.
 
 ## 3. Start dish alerts with one consenting tester

@@ -61,7 +61,8 @@ async function handle(req,env,ctx){
   return readBoard(req,env)
  }
  if(post&&(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||headers.get('content-type')!=='application/json'))return deny()
- if(post&&Number(headers.get('content-length'))>10000)return deny(413)
+ const maxBody13=path==='/api/guest'?32768:10000
+ if(post&&Number(headers.get('content-length'))>maxBody13)return deny(413)
  if(path.startsWith('/auth/'))return auth(req,env,url)
  // Serve the menu, artwork, and scripts even when identity services are offline.
  if(!path.startsWith('/api/')&&!path.startsWith('/trial/'))return app.fetch(path==='/favicon.ico'?new Request(new URL('/favicon.png',req.url)):req,{})
@@ -83,8 +84,9 @@ async function handle(req,env,ctx){
  let body,cmd
  if(post){
   body=await req.text()
-  if(body.length>10000)return deny(413)
+  if(body.length>maxBody13)return deny(413)
   try{cmd=JSON.parse(body)}catch{return deny(400)}
+  if(body.length>10000&&cmd?.op!=='prefs')return deny(413)
   if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))return deny(400)
  }
  if(['/api/traffic','/trial/stats'].includes(path)&&(await services(env)).stats===false)return deny()

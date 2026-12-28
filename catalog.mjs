@@ -6,6 +6,24 @@ export function allergenCodes(v){
  if(!Array.isArray(v)||v.length>14||v.some(i=>!Number.isInteger(i)||i<0||i>=14))throw Error('allergens')
  return [...new Set(v)].sort((a,b)=>a-b)
 }
+// Keep one stable preference ID even when a special becomes a regular dish.
+const courses13=['Provola furai','Fish & chips giappoletano','Gnocchetti e moscardini','Tataki di tonno al papavero','Raviolino di pasta fillo'].map(canonical)
+function dishId13(board,key,fallback){
+ const n=courses13.indexOf(key),id='course-'+(n+1)
+ return n>=0&&!board.items.some(x=>x.id===id)?id:fallback
+}
+export function archive13(board){
+ for(const event of board.events||[]){
+  for(const [index,row] of (event.rows||[]).entries()){
+   const key=canonical(row.name)
+   if(!key||board.items.length>=500||board.items.some(d=>d.id===row.id||canonical(d.name)===key))continue
+   const fallback='ev-'+event.id.slice(0,30)+'-'+index
+   const id=dishId13(board,key,board.items.some(d=>d.id===fallback)?crypto.randomUUID():fallback)
+   board.items.push({id,name:row.name,price:row.price||'',active:false,cycle:0,allergens:row.allergens||[]})
+  }
+ }
+ return board
+}
 export function updateCatalog(board,a,today){
  const wines=board.wines??=[]
  if(a.action==='historic'){
@@ -40,6 +58,7 @@ export function updateCatalog(board,a,today){
   const event={id:a.id||crypto.randomUUID(),title,date,price,notes,rows}
   if(prior?.source12)Object.assign(event,{source12:prior.source12,network12:prior.network12,manual12:true})
   board.events=[event,...list.filter(e=>e.id!==a.id)]
+  archive13(board)
  }else if(a.action==='wine'){
   const name=str(a.name,85),type=a.type,price=money(a.price)
   if(!name||!['bianco','rosso','rosato','bollicine','dolce','arancione'].includes(type)||(!price&&a.price)||wines.some(w=>w.id!==a.id&&canonical(w.name)===canonical(name)))return false
@@ -76,7 +95,7 @@ export function updateCatalog(board,a,today){
    if(old){
     if(active&&!old.active){old.cycle=(old.cycle||0)+1;old.last=today}
     Object.assign(old,value)
-   }else if(board.items.length<500)board.items.unshift({...value,id:crypto.randomUUID(),cycle:active?1:0,last:active?today:null})
+   }else if(board.items.length<500)board.items.unshift({...value,id:dishId13(board,key,crypto.randomUUID()),cycle:active?1:0,last:active?today:null})
    else return false
   }
   if(a.action==='bulk'&&a.replace===true){
