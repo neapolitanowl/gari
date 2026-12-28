@@ -22,6 +22,7 @@ export async function stop10(req,env){
  const number=(form.get('From')||'').match(/^whatsapp:(\+[1-9]\d{7,14})$/)?.[1]
  if(number&&/^(stop|basta|annulla|unsubscribe|end|cancel|quit)$/i.test((form.get('OptOutType')||form.get('Body')||'').trim())){
   await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO stop10 VALUES(?,?)').bind(number,Date.now()),
+   env.DB.prepare('DELETE FROM opt11 WHERE phone=?').bind(number),
    env.DB.prepare('DELETE FROM consent10 WHERE phone=?').bind(number)])
  }
  return new Response('<Response/>',{headers:{'content-type':'text/xml'}})

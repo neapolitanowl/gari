@@ -1,6 +1,8 @@
 # Gari · open preview and staff dashboard
 
-**New release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
+**Start here for event menus, alerts, and the updated dashboard** · [SERATE.md](SERATE.md)
+
+**Release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
 
 **Start with [SETUP.md](SETUP.md)** for Cloudflare, sign-in providers, the WhatsApp sandbox, maps, and the Italian walkthrough.
 
@@ -8,19 +10,19 @@ Anyone with the workers.dev link can open the homepage, menu, reviews, map contr
 
 ## Updating the existing Cloudflare Worker
 
-The patch targets neapolitanowl/gari after PR #5. From a clean clone, download the patch into Downloads and run the following on macOS.
+The patch targets neapolitanowl/gari after PR #6. From a clean clone, download the patch into Downloads and run the following on macOS.
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/sala-mobile
-git apply --check ~/Downloads/Gari-sala.patch
-git apply --index ~/Downloads/Gari-sala.patch
+git switch -c feat/serate
+git apply --check ~/Downloads/Gari-serate.patch
+git apply --index ~/Downloads/Gari-serate.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: rebuild the staff dashboard and automate dish return alerts"
-git push -u origin feat/sala-mobile
-gh pr create --base main --title "Gari | Mobile staff dashboard, booking checks, analytics and dish alerts" --body-file PULL_REQUEST.md
+git commit -m "feat: publish event menus and simplify the Gari staff dashboard"
+git push -u origin feat/serate
+gh pr create --base main --title "Gari | Event menus, WhatsApp alerts, guest checks, and interactive reports" --body-file PULL_REQUEST.md
 ~~~
 
 If using the complete ZIP instead, copy its contents including dotfiles into the clean feature branch, then replace both git apply steps with `git add .`. Use one method only. The ZIP contains no .git metadata, environment secrets or customer data.
@@ -43,7 +45,7 @@ After a successful deployment open [Gari](https://gari-prova.noctuanorma.workers
 2. Tocca **Accedi / Registrati** in alto a destra e poi **Area riservata allo staff**. Entra con il tuo utente e la password ricevuta da Dom. Per tornare al pannello mentre sei collegato tocca **Sala di Nello**.
 3. In **Calendario** seleziona il giorno. Il numero sotto la data comprende anche le richieste in attesa. In **Prenotazioni** puoi filtrare, confermare, mettere in lista, annullare e, dal giorno della cena, segnare le presenze o le assenze. Tocca **Aggiorna** per vedere le nuove richieste.
 4. In **Andamento** trovi i coperti confermati dei prossimi sette giorni e gli esiti degli ultimi 30 giorni. In **Ospiti** cerca un profilo per nome, email o telefono. Puoi consultare i dati disponibili, le ricorrenze condivise e lo storico. Sospendere il profilo interrompe le sessioni. I tavoli non vengono cancellati.
-5. Apri **Lavagna e prezzi** per aggiornare piatti e prezzi. Vai su **Servizi** per gestire le chiusure e provare i messaggi. Per terminare tocca **Esci** nel pannello.
+5. Apri **Lavagna e prezzi** per aggiornare piatti e prezzi. Apri **Chiusure** per chiudere una data e **Stato del sito** per provare i messaggi. Per terminare tocca **Esci** nel pannello.
 
 ## Development
 

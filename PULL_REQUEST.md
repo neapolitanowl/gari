@@ -1,20 +1,17 @@
 ## Summary
 
-Move La sala di Nello from a modal to a responsive page. Keep the public trial available, and provide a separate manual deployment for the restaurant.
+- Split photo imports, event menus, reviews, closures, service switches, and site status into dedicated staff pages. Simplify mobile navigation and use the round Gari mark as the site icon.
+- Publish dated event menus with notes, a fixed price, dishes from the archive, or a photo transcription. Show the event on the homepage and tag requests from its page.
+- Send one WhatsApp notification per verified, opted-in number on first publication when enabled in production. Respect STOP, unsubscribe, blocking, and the shared message cap.
+- Group related contact records for staff review without changing logins. Capture short-lived booking context automatically and keep optional analytics separate.
+- Add daily stacked charts, a breakdown by status, and booking drill-downs.
 
-- Make the dish alert button legible, add visible logout, and link only review source and date in the carousel.
-- Simplify phone requests, preserve the dashboard when closing editors, and switch each dish between active and archived states.
-- Publish clear menu photos, send uncertain rows for review, and add verified, opt-in WhatsApp alerts with per-return deduplication, a hard cap, and signed STOP handling.
-- Compare booking history, contacts, and short-lived network patterns for staff review. Show consent-based, interactive traffic charts.
-- Add a live Worker configuration and isolated D1 setup with launch and rollback instructions in GO-LIVE.md.
+## Test plan
 
-## Verification
-
-- Run `npm test` with Node 24. The provider flows use mocks.
-- Check the public pages, both logouts, phone bookings, cellar, menu, and statistics on mobile and desktop.
-- Run Wrangler migrations locally and dry-run both Worker configurations.
-- Before launch, verify real provider access, consent, handset delivery, restaurant data, and a backup restore.
+- Run `npm test` on Node 24. Apply the additive SQL and build both Worker configurations.
+- Check an event from photo draft to mobile booking, date breakdown, guest grouping, logout, closures, and service switches.
+- Verify a real handwritten board and one opted-in handset before enabling live messaging. See [SERATE.md](SERATE.md).
 
 ## Rollout
 
-Merge to main and use the existing preview workflow first. Production requires a separate manual run, a fresh database, and new runtime secrets. The preview is still a trial. See GO-LIVE.md.
+Use the pilot workflow first. No new pilot secrets. The live Worker has a separate D1 database and an explicit event send flag. Keep sends off during rollout.

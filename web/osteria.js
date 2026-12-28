@@ -68,28 +68,27 @@ function interpret9(text){
  return {entries,other}
 }
 function imports9(){
- const posts=updates.posts||[]
- const special=state4.board.special
- return `<h3>Foto, post e offerte</h3><p>Fotografa solo la lavagna. Scrivi un piatto per riga con il prezzo. I prezzi cambiati, le righe dubbie e i post social richiedono conferma.</p>
- <label><input type="checkbox" id="auto10" checked>Pubblica dalla foto i piatti riconosciuti e avvisa chi li aspetta</label><p class="muted">I piatti nuovi richiedono una lettura ad alta affidabilità e il simbolo €. Gli altri piatti restano in lavagna.</p>
- <label class="outline9">Leggi una foto della lavagna<input type="file" accept="image/*" onchange="photo9(this.files[0])"></label>
+ const posts=enabled11('social')?updates.posts||[]:[]
+ return `<div class="editor11"><div class="panel11"><small>Il menù di oggi</small><h3>Dalla lavagna al sito</h3>
+ <p>Scatta una foto della nuova lavagna con i piatti e i prezzi oppure caricala dal telefono. Leggiamo la foto e creiamo il menù del sito.</p>
+ ${photos11('menu')}
+ <label><input type="checkbox" id="auto10" checked>Pubblica subito i piatti riconosciuti</label>
+ <p class="muted">Una riga per piatto, con il prezzo. Se il prezzo cambia o la lettura è incerta, ti mostriamo una bozza. Gli altri piatti restano in lavagna.</p>
  <p id="photoStatus9" role="status"></p>
+ <label>Testo della lavagna<textarea id="text9" class="field4" rows="5" maxlength="5000" placeholder="Provola furai € 12 → Fiano&#10;Ramen 18 €"></textarea></label>
+ ${button('Prepara bozza','preview9()','mini7')}<div id="draft9"></div>
+ </div><div><article class="panel11"><small>Una cena speciale?</small><h3>Offerte ed eventi</h3>
+ <p>Scegli una data, aggiungi i piatti o fotografa il menù della serata. Al resto pensiamo noi.</p>
+ ${button('Crea un’offerta o un evento',"goDesk10('events')",'btn')}</article>
  ${posts.length?'<h3>Dai tuoi social</h3>':''}
  ${posts.map((p,i)=>`<article class="post9"><small>${escapeText(p.where)} · ${escapeText(p.date)}</small><p>${escapeText(p.text.it)}</p>
  <div class="toolbar7">${button('Usa il testo','fromSocial9('+i+')','mini7')}${p.image?button('Leggi la foto','photo9(null,'+i+')','mini7'):''}</div></article>`).join('')}
- <label>Testo della lavagna<textarea id="text9" class="field4" rows="5" maxlength="5000" placeholder="Provola furai € 12 → Fiano&#10;Ramen 18 €"></textarea></label>
- ${button('Prepara bozza','preview9()','mini7')}<div id="draft9"></div>
- <h3>Offerta o evento</h3><p>Per pubblicare dai social, usa #gariweb #offerta GG/MM/AAAA con la data finale. Il testo qui sotto ha la precedenza.</p>
- <form onsubmit="event.preventDefault();save8({action:'special',text:this.elements.message.value,end:this.elements.end.value})">
- <textarea id="promo9" class="field4" name="message" maxlength="350" placeholder="Giovedì, degustazione di ramen e vini del Vesuvio…" required>${escapeText(special?.text)}</textarea>
- <label>Fino al<input class="field4" name="end" type="date" min="${sala7.today}" value="${special?.end>=sala7.today?special.end:sala7.today}" required></label>
- <button class="btn">Pubblica in home</button></form>${special?button('Rimuovi','save8({action:\'special\',remove:true})','txt'):''}
- <h3>Lavagne precedenti</h3>${sala7.history.filter(h=>['bulk','dish','edit'].includes(h.action)).map(h=>button(new Date(h.stamp).toLocaleString('it-IT',{timeZone:'Europe/Rome'})+' · n. '+h.version,'reuse9('+h.version+')','mini7')).join(' ')||'Nessuna lavagna salvata.'}`
+ <h3>Lavagne precedenti</h3>${sala7.history.filter(h=>['bulk','dish','edit'].includes(h.action)).map(h=>button(new Date(h.stamp).toLocaleString('it-IT',{timeZone:'Europe/Rome'})+' · n. '+h.version,'reuse9('+h.version+')','mini7')).join(' ')||'Nessuna lavagna salvata.'}</div></div>`
 }
 function fromSocial9(i){
  const t=updates.posts[i].text.it
  if(/#offerta|promozione|evento|sconto|aperitivo/i.test(t)){
-  byId('promo9').value=t.slice(0,350);byId('promo9').focus()
+  section7='events';paint7();byId('promo9').value=t.slice(0,600);byId('promo9').focus()
  }else{byId('text9').value=t;preview9()}
 }
 async function reuse9(version){
@@ -115,18 +114,7 @@ async function photo9(file,i){
  const status=byId('photoStatus9')
  status.textContent='Sto leggendo la lavagna…'
  try{
-  let body=null
-  if(file){
-   if(file.size>18000000)throw Error()
-   const img=await createImageBitmap(file),scale=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas')
-   c.width=img.width*scale;c.height=img.height*scale
-   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
-   body=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9))
-   if(!body)throw Error()
-  }
-  const r=await fetch('/api/photo'+(file?'':'?post='+encodeURIComponent(updates.posts[i].url)),{method:'POST',headers:{'x-gari':'demo','content-type':'image/jpeg'},body})
-  if(!r.ok)throw Error()
-  const result=await r.json()
+  const result=await recognise11(file,i)
   if(!status.isConnected||token!==reading10)return
   byId('text9').value=result.draft
   const rows=file&&byId('auto10').checked&&version===state4.board.version&&autoRows10(result)
@@ -167,7 +155,22 @@ function fromFeed9(posts,now){
 }
 function offer9(){
  const pinned=state4.board?.special,now=key(today)
- const special=pinned&&pinned.end>=now?pinned:fromFeed9(updates.posts||[],now)
+ const special=pinned&&pinned.end>=now?pinned:enabled11('social')&&fromFeed9(updates.posts||[],now)
  if(!special)return ''
  return `<aside class="offer9" lang="it"><small>Gari · ${dt(parse(special.end),{dateStyle:'long'})}</small><p>${escapeText(special.text)}</p>${button(T.table,'calendar()','outline')}</aside>`
+}
+
+async function recognise11(file,i){
+  let body=null
+  if(file){
+   if(file.size>18000000)throw Error()
+   const img=await createImageBitmap(file),scale=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas')
+   c.width=img.width*scale;c.height=img.height*scale
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close()
+   body=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.9))
+   if(!body)throw Error()
+  }
+  const r=await fetch('/api/photo'+(file?'':'?post='+encodeURIComponent(updates.posts[i].url)),{method:'POST',headers:{'x-gari':'demo','content-type':'image/jpeg'},body})
+  if(!r.ok)throw Error()
+  return r.json()
 }

@@ -168,3 +168,9 @@ assert(!run('autoRows10({draft:"Gamberi € 20",complete:false,confident:true})'
 assert(!run('quotePanel()').match(/<blockquote[^>]*>[^<]*<a/))
 assert(run('quotePanel()').match(/<cite><a [^>]+>[^<]*\d{4}/))
 console.log('PASS photo publishing and review gates for known, changed, new, duplicate, incomplete and ambiguous rows')
+
+assert(!fs.readFileSync('web/access.js','utf8').includes('shareContext'))
+assert.equal(run('parseEvent11("Ravioli 12 €\\nRamen\\nTotale € 35,50").price'),'35.50')
+assert.equal(run('parseEvent11("Ramen 20 €\\nA persona 45 €").rows.length'),1)
+assert(run('parseEvent11("Ravioli ?").doubt'))
+console.log('PASS event menu transcription, uncertain lines and booking form')

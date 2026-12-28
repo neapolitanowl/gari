@@ -62,9 +62,17 @@ async function records(req,env){
  }
  const response=async()=>{
  const data=await board()
+ if(!staff){
+  data.events=data.services?.events===false?[]:(data.events||[]).filter(e=>e.date>=today)
+  if(data.services?.events===false)delete data.special
+ }
  if(!staff&&data.wines){data.hasCellar=!!data.wines.length;data.wines=data.wines.filter(w=>w.available)}
- if(env.PUBLIC_VIEW)return json({live:!!env.LIVE,broadcast:!!env.BROADCAST,privacy:env.PRIVACY,room:env.ROOM,staticMap:!!env.STATIC_MAP,board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
+ if(env.PUBLIC_VIEW)return json({live:!!env.LIVE,broadcast:!!env.BROADCAST&&data.services?.dishes!==false,eventsReady:!!env.EVENT_SEND&&data.services?.events!==false&&data.services?.promos!==false,privacy:env.PRIVACY,room:env.ROOM,staticMap:!!env.STATIC_MAP,board:data,staff:false,visits:[],prefs:null,queue:[],pilot:true,providers:env.PROVIDERS||[],signedIn:false})
  const info=await get()
+ if(env.ACCOUNT&&info.prefs&&env.LIVE){
+  const [opt]=await env.DB.batch([env.DB.prepare('SELECT account FROM opt11 WHERE account=? AND phone=?').bind(env.ACCOUNT,'+'+String(env.VERIFIED?.phone||'').replace(/^\+/,''))])
+  info.prefs.offers=!!opt.results.length
+ }
  let admin
  if(staff){
  const [people,bookings]=await env.DB.batch([env.DB.prepare("SELECT guest,settings FROM gari_guests WHERE scope=? AND guest != 'sala'").bind(uid),env.DB.prepare("SELECT * FROM gari_visits WHERE scope=? AND day>=? ORDER BY day,slot LIMIT 60").bind(uid,today)])
@@ -72,7 +80,7 @@ async function records(req,env){
  const name=k=>({ 'demo-marco':'Marco','demo-anna':'Anna','demo-yuki':'Yuki' }[k]||'Gari '+k.slice(-6))
  admin={notices:bookings.results.map(v=>bookingText(name(v.guest),v,map[v.guest])),watched:Object.fromEntries(data.items.map(i=>[i.id,Object.keys(map).filter(k=>map[k].watches?.includes(i.id)).map(name)]))}
  }
- return json({...info,live:!!env.LIVE,broadcast:!!env.BROADCAST,privacy:env.PRIVACY,room:env.ROOM,staticMap:!!env.STATIC_MAP,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,verified:env.VERIFIED,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
+ return json({...info,live:!!env.LIVE,broadcast:!!env.BROADCAST&&data.services?.dishes!==false,eventsReady:!!env.EVENT_SEND&&data.services?.events!==false&&data.services?.promos!==false,privacy:env.PRIVACY,room:env.ROOM,staticMap:!!env.STATIC_MAP,board:data,staff,admin,pilot:!!env.PILOT_ROLE,providers:env.PROVIDERS||[],signedIn:!!env.ACCOUNT&&!env.VISITOR,visitor:!!env.VISITOR,verified:env.VERIFIED,displayName:env.DISPLAY_NAME||'',alias:env.ACCOUNT?"Gari "+env.ACCOUNT.slice(-6):null,queue:staff&&info.prefs?plan(info.prefs,today,info.visits):[]})
  }
  if(req.method==='GET')return response()
  if(env.PUBLIC_VIEW)return json({},403)
@@ -86,6 +94,7 @@ async function records(req,env){
  const data=await board()
  const before=structuredClone(data.items)
  if(a.version!==data.version)return json({error:'refresh'},409)
+ if(a.action==='service'&&!env.OWNER)return json({},403)
  if(a.action==='day'){
  if(!isDate(a.day))return json({},400)
  if(!data.closed.includes(a.day)){
@@ -101,23 +110,31 @@ async function records(req,env){
  data.editorial=[{kind:e.kind,who:e.who.slice(0,70),where:e.where.slice(0,50),title:Object.fromEntries(['it','en','de','es','fr'].map(k=>[k,(k==='it'?e.who:typeof e.title?.[k]==='string'?e.title[k]:'').slice(0,80)])),date:isDate(e.date)&&e.date<=today?e.date:today,text:t,url:e.url},...(data.editorial||[])].slice(0,12)
  }else if(a.action==='unpublish'&&Number.isInteger(a.index)){data.editorial?.splice(a.index,1)
  }else if(a.action==='sample'){data.hideSample=!data.hideSample}
- else if(['wine','edit','bulk','dish','special'].includes(a.action)){
+ else if(['wine','edit','bulk','dish','special','service','event'].includes(a.action)){
   if(!updateCatalog(data,a,today))return json({},400)
  }else return json({},400)
  data.revision=crypto.randomUUID()
  const previous=data.version;data.version++
- const [changed]=await env.DB.batch([bsql('INSERT INTO gari_guests (scope,guest,settings,changed) VALUES(?,?,?,?) ON CONFLICT(scope,guest) DO UPDATE SET settings=excluded.settings,changed=excluded.changed WHERE gari_guests.changed=? RETURNING changed',JSON.stringify(data),data.version,previous),...journal(env.DB,data,before,a.action,uid,env.LIVE&&!env.BROADCAST?'paused':'preview')])
+ const [changed]=await env.DB.batch([bsql('INSERT INTO gari_guests (scope,guest,settings,changed) VALUES(?,?,?,?) ON CONFLICT(scope,guest) DO UPDATE SET settings=excluded.settings,changed=excluded.changed WHERE gari_guests.changed=? RETURNING changed',JSON.stringify(data),data.version,previous),...journal(env.DB,data,before,a.action,uid,data.services?.dishes===false||env.LIVE&&!env.BROADCAST?'paused':'preview',
+ env.EVENT_SEND&&a.action==='event'&&!a.id&&data.services?.events!==false&&data.services?.promos!==false)])
  if(!changed.results.length)return json({},409)
  return response()
  }
  if(a?.op==='reset'){
  if(!staff&&env.ACCOUNT)return json({},403)
- await env.DB.batch(['gari_guests','gari_visits','gari_reminders'].map(t=>prep('DELETE FROM '+t+' WHERE scope=? AND guest=?')))
+ await env.DB.batch(['gari_guests','gari_visits','gari_reminders','event_source11'].map(t=>prep('DELETE FROM '+t+' WHERE scope=? AND guest=?')))
  return response()
  }else if(a?.op==='prefs'){
  try{prefs=clean(a.prefs,today)}catch{return json({},400)}
  if(env.LIVE&&env.ACCOUNT){
   const phone='+'+String(env.VERIFIED?.phone||'').replace(/^\+/,'')
+  if(!prefs.offers){
+   ops.push(env.DB.prepare('DELETE FROM opt11 WHERE account=?').bind(env.ACCOUNT))
+  }else if(a.eventOpt===true&&env.EVENT_SEND&&/^\+[1-9]\d{7,14}$/.test(phone)){
+   ops.push(env.DB.prepare(`INSERT INTO opt11 SELECT ?,?,? WHERE NOT EXISTS(SELECT 1 FROM stop10 WHERE phone=?)
+    ON CONFLICT(account) DO UPDATE SET phone=excluded.phone,stamp=excluded.stamp WHERE phone!=excluded.phone`)
+    .bind(env.ACCOUNT,phone,Date.now(),phone))
+  }
   if(prefs.dishAlerts&&/^\+[1-9]\d{7,14}$/.test(phone)&&prefs.watches.length){
    ops.push(env.DB.prepare(`INSERT INTO consent10 VALUES(?,?,?) ON CONFLICT(account) DO UPDATE SET
     phone=excluded.phone,stamp=excluded.stamp WHERE consent10.phone!=excluded.phone`).bind(env.ACCOUNT,phone,Date.now()))
@@ -133,12 +150,21 @@ async function records(req,env){
  const existing=visits.find(v=>v.day===day)
  if(!staff&&existing&&existing.status!=='cancelled'&&status!=='cancelled')return json({},409)
  if(!staff&&status==='cancelled'&&(!existing||!['pending','waiting','done'].includes(existing.status)||existing.channel!=='web'||existing.party!==party||existing.slot!==slot))return json({},403)
- if(['done','pending','waiting'].includes(status)&&(await board()).closed.includes(day))return json({},409)
+ if(['done','pending','waiting'].includes(status)){
+  const current=await board()
+  if(current.closed.includes(day)||(!staff&&current.services?.booking===false))return json({},409)
+  if(env.CONTACT){
+   const event=channel==='web'&&current.services?.events!==false&&current.events?.find(e=>e.date===day&&e.id===a.eventId)
+   ops.push(event?prep('INSERT OR REPLACE INTO event_source11 VALUES(?,?,?,?,?)',day,event.id,event.title):
+     prep('DELETE FROM event_source11 WHERE scope=? AND guest=? AND day=?',day))
+  }
+ }
  if(!isDate(day)||!['phone','web'].includes(channel)||!['visited','done','waiting','pending','cancelled','missed'].includes(status)||!Number.isInteger(party)||party<1||party>8||!/^2[0-2]:(00|30)$/.test(slot)||(['visited','missed'].includes(status)&&day>today))return json({},400)
  if(env.VISITOR_OPS)ops.push(...env.VISITOR_OPS)
  if(env.CONTACT){
   const c=env.CONTACT
-  if(c.network)ops.push(env.DB.prepare('INSERT OR REPLACE INTO signals10 VALUES(?,?,?,?,?,?,?)')
+  if(c.network)ops.push(env.DB.prepare('INSERT OR REPLACE INTO requests11 VALUES(?,?,?,?,?)')
+   .bind(env.ACCOUNT,day,Date.now(),c.network.country,c.network.source),env.DB.prepare('INSERT OR REPLACE INTO signals10 VALUES(?,?,?,?,?,?,?)')
    .bind(env.ACCOUNT,day,Date.now(),c.network.net,c.network.client,c.network.region,c.network.screen))
   ops.push(env.DB.prepare(`INSERT OR REPLACE INTO contacts8
    (account,day,phone,email,phone_ok,email_ok,created,language,country,browser,platform,referral)

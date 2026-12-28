@@ -1,8 +1,10 @@
 # Gari | Deploy the dashboard and test it
 
-**New release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
+**Start here for event menus, alerts, and the updated dashboard** · [SERATE.md](SERATE.md)
 
-This release applies to neapolitanowl/gari main after PR #5 (538fc5abfcdb). The following steps cover the existing public preview. Use fictional bookings.
+**Release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
+
+This release applies to neapolitanowl/gari main after PR #6 (33f6e3855f64). The following steps cover the existing public preview. Use fictional bookings.
 
 ## 1. Push and deploy
 
@@ -11,14 +13,14 @@ Use the patch **or** the full ZIP. With the patch in Downloads, run these comman
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/sala-mobile
-git apply --check ~/Downloads/Gari-sala.patch
-git apply --index ~/Downloads/Gari-sala.patch
+git switch -c feat/serate
+git apply --check ~/Downloads/Gari-serate.patch
+git apply --index ~/Downloads/Gari-serate.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: rebuild the staff dashboard and automate dish return alerts"
-git push -u origin feat/sala-mobile
-gh pr create --base main --title "Gari | Mobile staff dashboard, booking checks, analytics and dish alerts" --body-file PULL_REQUEST.md
+git commit -m "feat: publish event menus and simplify the Gari staff dashboard"
+git push -u origin feat/serate
+gh pr create --base main --title "Gari | Event menus, WhatsApp alerts, guest checks, and interactive reports" --body-file PULL_REQUEST.md
 ~~~
 
 If a check fails, stop before committing. For the ZIP, copy the contents of gari/ including dotfiles into the feature branch. Replace both git apply commands with `git add -A`. The last command requires GitHub CLI. You can also open the pull request in GitHub using the same title and PULL_REQUEST.md.
@@ -31,7 +33,7 @@ Merge it, then open [Deploy private Gari pilot](https://github.com/neapolitanowl
 2. Keep **DB** bound to the existing D1 database **gari-prova**. In Production replace **STAFF_KEY** with a unique password of at least 10 characters. A longer passphrase is better for this password-only fallback. Save it there first. Enter only the value, without quotes or a `STAFF_KEY=` prefix. Never reuse a value shared with guests. Use at least 15 for a standalone production password and protect social accounts with two-step verification. The old Worker used a longer minimum. **GUEST_KEY** is unused in this release.
 3. In a private window open [Gari](https://gari-prova.noctuanorma.workers.dev/). Check **Home** is active. Choose **Accedi / Registrati → Area riservata allo staff** and use `nello` with the new password. A staff session lasts eight hours. Changing the key signs out old staff sessions.
 4. If it fails, the new screen distinguishes a missing or too-short key, rejected credentials, database trouble and rate limits. After six attempts in a 15-minute window wait up to 15 minutes. A browser password prompt before the site loads indicates a different deployment or an upstream access rule. Check the active deployment and hostname. A missing contacts8 table means the database step has not run on the bound database. Run the new main workflow.
-5. Open **Servizi** to check which logins the Worker advertises and which WhatsApp settings are missing. The panel checks configuration presence. Real credentials must still be tested. The public [status response](https://gari-prova.noctuanorma.workers.dev/api/guest) in a signed-out browser lists `providers`. An empty array means only the built-in Gari code and staff access are available.
+5. Open **Stato del sito** to check which logins the Worker advertises and which WhatsApp settings are missing. The panel checks configuration presence. Real credentials must still be tested. The public [status response](https://gari-prova.noctuanorma.workers.dev/api/guest) in a signed-out browser lists `providers`. An empty array means only the built-in Gari code and staff access are available.
 
 ## 3. Enable common sign-ins
 
@@ -89,7 +91,7 @@ The account SID always begins AC, including when using an API key. Alternatively
 
 The standard trial lasts 30 days with 100 WhatsApp messages in total. Check the actual balance and expiry in the console. The Worker caps its outgoing attempts across the lab and scheduled paths, even if a provider response fails. It cannot count the Console, other applications, local CLI, or inbound traffic. If there are 93 units left and this Worker has already attempted 3, set WA_LIMIT to at most 96, with a margin for other usage. Keep a single D1 for the pilot.
 
-3. Leave `TEST_OPT_IN` unset or `NO` and `STAFF_TEMPLATE` unset to keep background tests off. Deploy the secrets. Sign in as staff and select **Servizi → Prova i messaggi**. Choose **Compleanno** or another example, choose **WhatsApp**, enter your joined number, tick the confirmation and press **Invia una prova** once. A different number is rejected. The screen uses fictional messages. There are 13 scenarios.
+3. Leave `TEST_OPT_IN` unset or `NO` and `STAFF_TEMPLATE` unset to keep background tests off. Deploy the secrets. Sign in as staff and select **Stato del sito → Prova i messaggi**. Choose **Compleanno** or another example, choose **WhatsApp**, enter your joined number, tick the confirmation and press **Invia una prova** once. A different number is rejected. The screen uses fictional messages. There are 13 scenarios.
 4. Check your phone and Twilio Messaging Logs. A queued SID only confirms acceptance. If the message does not arrive, check sandbox membership, the 24-hour window, the sender, and trial restrictions before repeating. Turn **ALLOW_SEND** and **ALLOW_LAB** back to **NO** and deploy. No automated messages go to actual customers.
 5. For SMS add `SMS_FROM` using an enabled Twilio sender. For email add `RESEND_API_KEY`, `EMAIL_FROM` and `TEST_EMAIL` with an authorised sender and your inbox. Use the same lab gates for a controlled send. See MESSAGING.md for separate automated demonstration templates.
 
@@ -97,7 +99,7 @@ The standard trial lasts 30 days with 100 WhatsApp messages in total. Check the 
 
 In **Lavagna e prezzi** add Provola furai, archive it, and in another private window sign in with a Supabase-verified phone. At the bottom of La lavagna choose **Avvisami quando ritorna**, select the dish, tick the WhatsApp box and save. As staff, restore the same dish. Check the watcher count and preview queue. One activation creates one notice per watching account. Price changes create none. No automatic customer campaigns are enabled.
 
-A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=YES`, `TEST_OPT_IN=YES`, the same verified phone in `TEST_MOBILE`, and an approved `DISH_TEMPLATE` accepting one dish variable. Only enable for a controlled test. The template text lives in Twilio, for example “È tornata la {{1}}! Ti teniamo un posto da Gari?” A standard sandbox welcome template is not a marketing template. With a trial use **Servizi → Prova i messaggi** to preview the dish scenario instead. The scheduled check revalidates the selected dish, active cycle, consent and number, and expires stale previews after 24 hours. Switch off all gates afterwards. A production launch still needs inbound opt-out handling, delivery receipts, approved templates and a reviewed consent process.
+A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=YES`, `TEST_OPT_IN=YES`, the same verified phone in `TEST_MOBILE`, and an approved `DISH_TEMPLATE` accepting one dish variable. Only enable for a controlled test. The template text lives in Twilio, for example “È tornata la {{1}}! Ti teniamo un posto da Gari?” A standard sandbox welcome template is not a marketing template. With a trial use **Stato del sito → Prova i messaggi** to preview the dish scenario instead. The scheduled check revalidates the selected dish, active cycle, consent and number, and expires stale previews after 24 hours. Switch off all gates afterwards. A production launch still needs inbound opt-out handling, delivery receipts, approved templates and a reviewed consent process.
 
 ## 5. Map, reviews and menu
 
@@ -110,8 +112,8 @@ A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=Y
 
 - **Calendar.** Set tables and seats per table in Calendario. Save a default and date overrides. One service per evening. A party of five consumes two four-seat units. Pending and waitlist entries reserve nothing. The server checks capacity again at confirmation. A date override can reduce capacity only if existing confirmed parties still fit. This model cannot allocate irregular tables, seating zones or overlapping turns. Before configuration the trial accepts requests without an accurate availability display.
 - **Cantina.** Add a bottle, type, optional price and comma-separated pairing terms. Available bottles are ranked by ingredient terms and style. Manual overrides have priority. Once a cellar is populated unavailable bottles are excluded. The historical tasting menu is an example with its original text. Hide it to use the working menu only.
-- **Import.** In Foto e offerte the photo checkbox is on by default. Only matching dishes with unchanged prices or high-confidence new rows with euro signs can publish automatically. Changed prices, incomplete readings and social posts require review. Untick for a draft. Test the existing AI binding on real handwriting before enabling live alerts. VISION_API_KEY optionally enables word confidence.
-- **Social.** See PROVIDERS.md for IG_ID, IG_TOKEN, FB_PAGE_ID, FB_TOKEN and GRAPH_VERSION. Set `SOCIAL_MODE=tag` for explicit #gariweb posts only. Posts sync hourly at minute 17 UTC. A caption like `#gariweb #offerta 06/01/2027 Cena della Befana` creates a home highlight through that date in Rome. Use #evento for events or #nosito to exclude a post. A manual offer overrides an automatic highlight. For prices use **Foto e offerte → Usa il testo** or **Leggi la foto**. Format one dish per line, e.g. `Provola furai € 12 → Fiano`. Match the saved wine name. Check before publishing. Repeating a normalised name reuses its ID. A substantially different spelling needs manual editing. The dashboard lists recent revisions for reuse.
+- **Import.** In Foto della lavagna the photo checkbox is on by default. Only matching dishes with unchanged prices or high-confidence new rows with euro signs can publish automatically. Changed prices, incomplete readings and social posts require review. Untick for a draft. Test the existing AI binding on real handwriting before enabling live alerts. VISION_API_KEY optionally enables word confidence.
+- **Social.** See PROVIDERS.md for IG_ID, IG_TOKEN, FB_PAGE_ID, FB_TOKEN and GRAPH_VERSION. Set `SOCIAL_MODE=tag` for explicit #gariweb posts only. Posts sync hourly at minute 17 UTC. A caption like `#gariweb #offerta 06/01/2027 Cena della Befana` creates a home highlight through that date in Rome. Use #evento for events or #nosito to exclude a post. A manual offer overrides an automatic highlight. For prices use **Foto della lavagna → Usa il testo** or **Leggi la foto**. Format one dish per line, e.g. `Provola furai € 12 → Fiano`. Match the saved wine name. Check before publishing. Repeating a normalised name reuses its ID. A substantially different spelling needs manual editing. The dashboard lists recent revisions for reuse.
 - **Ratings.** Dated source snapshots are Tripadvisor 4.6/5 (125) and Sluurpy 4.3/5 (1,990). Verify before refreshing web/feste.js. Google Maps returns the current rating and userRatingCount on request when PLACES_KEY and PLACE_ID are enabled. See PROVIDERS.md. The website never invents an aggregate across platforms.
 - **Backups.** In a private directory outside Git, export with `npx wrangler@4.177.0 d1 export gari-prova --remote --output=/PRIVATE/PATH/gari.sql` after configuring Wrangler. The dump contains personal and session data. Encrypt it, restrict access, and rehearse restoration in a separate test database. For a move, migrate menu, wine, reservation and profile data, omit old sessions and keys, and reconfigure provider redirects. D1 uses SQLite, and authentication stays with Supabase. Porting to PostgreSQL requires adapting SQL, JSON functions and bindings.
 - **Before launch.** Confirm service rules and prices with Nello, test the real providers, enforce stronger owner access and MFA, define deletion, retention, opt-out and audit procedures, test recovery and remove trial data. The public site remains a trial. No changes to the domain or DNS are required.
@@ -126,4 +128,4 @@ A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=Y
 
 ## Pilot limits
 
-Booking records stay in D1 until cleared by the operator. No raw IP or device fingerprint is saved by this app. An optional, unticked booking setting, available with statistics enabled, shares broad country, browser, OS and referral category with staff. Treat these as context only. Don’t use this pilot with live diners until capacity, reconfirmation, privacy notices, retention and deletion, access controls, consent and messaging opt-outs have been operationally reviewed. Existing accounts cannot retroactively supply missing contacts.
+Booking records stay in D1 until cleared by the operator. No raw IP or device fingerprint is saved by this app. Submitting a web booking automatically provides broad location, browser, OS, viewport size, referral category, and a keyed network match for up to 24 hours, independently of optional analytics. Treat these as context only. Don’t use this pilot with live diners until capacity, reconfirmation, privacy notices, retention and deletion, access controls, consent and messaging opt-outs have been operationally reviewed. Existing accounts cannot retroactively supply missing contacts.

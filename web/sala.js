@@ -50,6 +50,7 @@ function booking7(v){
  const words={done:'Conferma',waiting:'Metti in lista',cancelled:'Annulla',visited:'Presente',missed:'Assente'}
  return `<div class="booking7"><span class="status7 ${v.status}">${labels7[v.status]}</span>
  <b>${v.slot} · ${v.party} coperti</b><br>${it7(v.day,{dateStyle:'short'})} · ${v.channel==='web'?'Sito':'Telefono'}
+ ${v.eventTitle?'<div><b>Dalla pagina evento · '+escapeText(v.eventTitle)+'</b></div>':''}
  <div>${escapeText(person.name)} ${person.blocked?'· Sospeso':''}</div>${contacts8(v,i)}
  <div class="toolbar7">${actions.map(a=>button(words[a],"transition7("+i+",'"+a+"')","mini7")).join('')}</div></div>`
 }
@@ -84,27 +85,17 @@ function bars7(items){
  const max=Math.max(1,...items.map(item=>item[1]))
  return items.map(([label,n,act])=>`<${act?'button onclick="'+act+'"':'div'} class="bar7"><span>${label}</span><div><i style="width:${n/max*100}%"></i></div><strong>${n}</strong></${act?'button':'div'}>`).join('')
 }
-function charts7(){
- const start=plus7(sala7.today,-29),rows=sala7.visits.filter(v=>v.day>=start&&v.day<=sala7.today)
- const next=Array.from({length:7},(_,i)=>plus7(sala7.today,i))
- return `<div class="split7"><div><h3>Coperti confermati</h3><p>Prossimi sette giorni</p>${bars7(next.map(d=>[it7(d,{weekday:'short',day:'numeric'}),covers7(sala7.visits.filter(v=>v.day===d&&v.status==='done')),"openDay10('"+d+"')"]))}</div>
- <div><h3>Stato delle prenotazioni</h3><p>Ultimi 30 giorni, oggi incluso</p>${bars7(Object.entries(labels7).map(([k,l])=>[l,rows.filter(v=>v.status===k).length,"chartStatus10('"+k+"')"]))}
- <p>Telefono · ${rows.filter(v=>v.channel==='phone').length} &nbsp; Sito · ${rows.filter(v=>v.channel==='web').length}</p></div></div>`
-}
 function directory7(count){
  return `<label class="filter10">Cerca tra gli ospiti · ${count} account<input class="field4" type="search" placeholder="Nome, telefono o email" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
  <div id="guests7">${guests7('')}</div>`
 }
-function guests7(q){
- const e=escapeText
- return sala7.users.map((u,i)=>{
-  const searchable=[u.name,u.phone,u.email,...(u.contacts||[]).flatMap(c=>[c.phone,c.email])].join(' ').toLowerCase()
-  if(!searchable.includes(q.trim().toLowerCase())&&!(q.replace(/\D/g,'').length>=4&&searchable.replace(/\D/g,'').includes(q.replace(/\D/g,''))))return ''
+function guestCard11(u,i,open=false){
+  const e=escapeText
   const history=sala7.visits.filter(v=>v.guest===u.account)
   const field=(label,value)=>value?'<div><b>'+label+'</b> · '+e(value)+'</div>':''
   const dates=(u.dates||[]).map(d=>d.date+' · '+typeLabel(d.type)).join(', ')
   const watches=(state4.board?.items||[]).filter(d=>u.watches?.includes(d.id)).map(d=>d.name).join(', ')
-  return `<details><summary>${e(u.name)} · ${source7[u.provider]||'Gari'} ${u.blocked?' · Sospeso':''}</summary>
+  return `<details id="guest11-${i}" ${open?"open":""}><summary>${e(u.name)} · ${source7[u.provider]||'Gari'} ${u.blocked?' · Sospeso':''}</summary>
   ${field('Email',u.email)}${field('Telefono',u.phone)}${field('Lingua',u.lang)}
   ${field(u.provider==='visitor'?'Scheda creata':'Iscrizione',u.joined&&new Date(u.joined).toLocaleDateString('it-IT'))}
   ${field('Ultimo accesso',u.provider!=='visitor'&&u.last_login&&new Date(u.last_login).toLocaleDateString('it-IT'))}
@@ -113,10 +104,11 @@ function guests7(q){
   ${field('Contatti delle richieste',[...new Set(history.flatMap(v=>[v.phone,v.email]).filter(Boolean))].join(' · '))}
   ${field('Origine', [...new Set(history.map(v=>v.channel==='web'?'Sito':'Telefono'))].join(' · '))}
   ${history.some(v=>v.checkNetwork)?'<strong>Controlla le richieste dalla stessa rete</strong>':''}
+  ${u.similar11?.length?`<p>Configurazione e zona simili nelle ultime 24 ore. È un indizio debole.</p>${u.similar11.map(k=>sala7.users.findIndex(g=>g.account===k)).filter(j=>j>=0).map(j=>button(e(sala7.users[j].name),'inspect10('+j+')','mini7')).join(' ')}`:''}
   <b>Prenotazioni ${history.length} · ${history.filter(v=>v.status==='visited').length} presenze · ${history.filter(v=>v.status==='missed').length} assenze</b>
   ${history.map(booking7).join('')}
   ${roleButton9(u,i)}${!u.manager&&u.joined&&u.provider!=='visitor'?button(u.blocked?'Riattiva profilo':'Sospendi profilo','block7('+i+')','outline'):''}</details>`
- }).join('')||'<p>Nessun ospite trovato.</p>'
+
 }
 function block7(i){
  const u=sala7.users[i]

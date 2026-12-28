@@ -11,10 +11,10 @@ export async function securitySignals(req,env,cmd){
   const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   net=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('booking-v1|'+ip)))))
  }
- const share=cmd.context?.allowed===true
- return {net,client:b.browser+'/'+b.os,region:share?region(req):null,screen:share?b.screen:null}
+ return {net,client:b.browser+'/'+b.os,region:region(req),screen:b.screen,country:b.country,source:b.referral}
 }
 export function decorateSignals(users,visits){
+ linkGuests11(users,visits)
  const groups=new Map()
  for(const v of visits){
   if(v.net&&v.channel==='web'){
@@ -62,7 +62,59 @@ export async function report(env,url){
 }
 export async function prune10(env){
  const now=Date.now()
- await env.DB.batch([env.DB.prepare('DELETE FROM signals10 WHERE stamp<=?').bind(now-86400000),
+ await env.DB.batch([env.DB.prepare('DELETE FROM requests11 WHERE stamp<=?').bind(now-86400000),
+ env.DB.prepare('DELETE FROM sends11 WHERE stamp<=?').bind(now-30*86400000),
+ env.DB.prepare('DELETE FROM signals10 WHERE stamp<=?').bind(now-86400000),
  env.DB.prepare('DELETE FROM visits10 WHERE created<=?').bind(now-30*86400000),
  env.DB.prepare('DELETE FROM claimed10 WHERE stamp<=?').bind(now-30*86400000)])
+}
+
+// These links exist only in staff responses. They never change a guest's account or access.
+export function linkGuests11(users,visits){
+ const index=new Map(),parents=new Map(),reasons=new Map()
+ for(const id of users.keys()){parents.set(id,id);reasons.set(id,new Set())}
+ function parent(k){
+  while(parents.get(k)!==k){parents.set(k,parents.get(parents.get(k)));k=parents.get(k)}
+  return k
+ }
+ function link(id,kind,value){
+  if(!value)return
+  const key=kind+'|'+value
+  const other=index.get(key)
+  if(!other){index.set(key,id);return}
+  if(other===id)return
+  reasons.get(id).add(kind);reasons.get(other).add(kind)
+  parents.set(parent(id),parent(other))
+ }
+ function contacts(id,row){
+  link(id,'telefono',String(row.phone||'').replace(/\D/g,''))
+  link(id,'email',row.email?.trim().toLowerCase())
+ }
+ for(const u of users.values())contacts(u.account,u)
+ const deviceGroups=new Map()
+ for(const v of visits){
+  contacts(v.guest,v)
+  if(v.channel!=='web'||!v.client)continue
+  const [browser,os]=v.client.split('/')
+  v.country=v.area11;v.browser=browser;v.platform=os;v.referral=v.source11
+  link(v.guest,'rete nelle ultime 24 ore',v.net)
+  if(browser!=='other'&&os!=='other'&&v.screen&&v.screen!=='other'&&v.region&&v.region!=='—'){
+   const device=[v.client,v.screen,v.region,v.country].join('|')
+   if(!deviceGroups.has(device))deviceGroups.set(device,new Set())
+   deviceGroups.get(device).add(v.guest)
+  }
+ }
+ for(const v of visits){delete v.source11;delete v.area11}
+ for(const u of users.values()){
+  u.group11=parent(u.account)
+  u.links11=[...reasons.get(u.account)]
+ }
+ // A widespread software configuration is only a possible match. It never joins two clusters.
+ for(const ids of deviceGroups.values()){
+  if(ids.size<2||ids.size>12)continue
+  for(const id of ids){
+   const u=users.get(id)
+   u.similar11=[...new Set([...(u.similar11||[]),...[...ids].filter(k=>parent(k)!==parent(id))])].slice(0,12)
+  }
+ }
 }

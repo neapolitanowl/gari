@@ -1,8 +1,7 @@
 function context8(){
- if(!permissions.stats)return null
  let host=''
  try{host=new URL(document.referrer).hostname}catch{}
- return {allowed:true,screen:innerWidth<600?"small":innerWidth<1100?"medium":"large",
+ return {screen:innerWidth<600?"small":innerWidth<1100?"medium":"large",
   source:!host?'direct':host===location.hostname?'self':/(^|\.)(instagram|facebook|whatsapp)\.com$/.test(host)?'social':/(^|\.)(google|bing|duckduckgo)\./.test(host)?'search':'other'}
 }
 function contacts8(v,i){
@@ -10,7 +9,8 @@ function contacts8(v,i){
  if(!v.email&&!v.phone)return '<p class="muted">Nessun recapito su questa prenotazione.</p>'
  const contact=(text,ok,link)=>text?`<div><a class="txt" href="${link}${encodeURIComponent(text).replace('%2B','+')}">${e(text)}</a> · ${ok?'Verificato dal servizio di accesso':'Dichiarato'}</div>`:''
  const repeated=(v.matches||[]).map(m=>`<li>${e(m.name)} · ${[m.phone?'telefono':'',m.email?'email':''].filter(Boolean).join(' ed ')} · ${m.attended||0} presenze, ${m.missed||0} assenze</li>`).join('')
- const tech=[v.language,v.country,v.region,v.browser,v.platform,v.screen,v.referral].filter(Boolean).map(e).join(' · ')
+ const aliases={small:'schermo piccolo',medium:'schermo medio',large:'schermo grande',other:'altro',social:'social',direct:'accesso diretto',self:'sito',search:'motore di ricerca'}
+ const tech=[v.language,v.country,v.region,v.browser,v.platform,aliases[v.screen],aliases[v.referral]].filter(Boolean).map(e).join(' · ')
  return `<div class="proof8">${contact(v.phone,v.phone_ok,'tel:')}${contact(v.email,v.email_ok,'mailto:')}
  <div>${v.checked?'Ricontrollato dalla sala':v.phone_ok||v.email_ok?'Accesso verificato · controlla la richiesta':'Da ricontattare'}</div>
  ${v.networkCount?`<div class="flag10">${v.checkNetwork?'Verifica consigliata · ':''}${v.networkCount} nomi dalla stessa rete in 24 ore. ${v.similarCount?'Stesso browser e sistema per '+v.similarCount+' nomi.':''} ${v.related.map(e).join(', ')}. Una rete condivisa non identifica una persona.</div>`:''}
@@ -91,12 +91,4 @@ function store8(f,i){
  const fields=Object.fromEntries(new FormData(f))
  if(state4.board.items.some((d,j)=>i!==j&&d.name.toLowerCase()===fields.name.trim().toLowerCase())){alert('Questo piatto esiste già. Modifica la voce in archivio.');return}
  save8({...fields,active:f.elements.active.checked,action:i<0?'dish':'edit',id:state4.board.items[i]?.id})
-}
-function setup8(){
- return `<h3>Stato del sito</h3><p>${sala7.live?'Produzione':'Prova'} · ${sala7.broadcast?'Avvisi di ritorno attivi':'Avvisi reali disattivati'}</p><h3>Accessi</h3><p>${sala7.methods?.length?sala7.methods.map(escapeText).join(' · '):'Nessun servizio esterno configurato. Il codice Gari è disponibile.'}</p>
- <p>Lettura foto · ${sala7.ai?'configurata':'non configurata'}</p>
- ${state4.live?`<h3>Avvisi WhatsApp</h3><p>${sala7.used} tentativi su ${sala7.cap}. ${sala7.broadcast?'Controlla le consegne in Twilio.':'Servizio non attivo.'}</p>`:`<h3>Messaggi di prova</h3><p>WhatsApp · ${sala7.used} tentativi da questo sito su ${sala7.cap}. Controlla il saldo effettivo su Twilio.</p>${labLink()}
- <p>${sala7.missing?.length?'WhatsApp · configurazione mancante in Cloudflare · '+sala7.missing.map(escapeText).join(', '):'WhatsApp configurato. Verifica il numero di prova e la finestra di 24 ore.'}</p>
- <p>Dal telefono di prova entra nella sandbox Twilio con il codice assegnato. Invia un messaggio alla sandbox, poi scegli «Prova i messaggi». Il numero deve coincidere con TEST_MOBILE.</p>`}
- ${button('Recensioni, chiusure e altre funzioni','refreshOwner()','outline')}`
 }

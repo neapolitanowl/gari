@@ -4,11 +4,15 @@ const sections10=[
  ['all','Prenotazioni',list7,'M6 4h13v17H5V4z M9 3h6v4H9z M8 12h8 M8 16h6'],
  ['menu','Lavagna e prezzi',menu8,'M3 4h18v13H3z M7 21l2-4 M17 21l-2-4 M7 8h10 M7 12h6'],
  ['cellar','Cantina',cellarPanel9,'M6 3h12l1 6a7 7 0 0 1-14 0z M5 9h14 M12 16v5 M8 21h8'],
- ['publish','Foto e offerte',imports9,'M3 6h5l2-3h4l2 3h5v14H3z M12 9a4 4 0 1 0 .01 0'],
+ ['publish','Foto della lavagna',imports9,'M3 6h5l2-3h4l2 3h5v14H3z M12 9a4 4 0 1 0 .01 0'],
+ ['events','Offerte ed eventi',eventsPanel11,'M3 5h18v15H3z M7 2v6 M17 2v6 M3 10h18 M9 15h6 M12 12v6'],
  ['users','Ospiti',()=>directory7(sala7.users.filter(u=>!["visitor","demo"].includes(u.provider)).length),'M9 4a4 4 0 1 0 .01 0 M2 21v-2a7 6 0 0 1 14 0v2 M16 5a4 4 0 0 1 0 7 M18 15q4 2 4 6'],
  ['report','Andamento',charts7,'M3 4v16h18 M7 15l4-5 4 2 6-7'],
  ['stats','Statistiche del sito',()=>'<div id="stats10" role="region" aria-label="Statistiche">Caricamento…</div>','M4 20V9h3v11z M11 20V3h3v17z M18 20v-7h3v7z'],
- ['setup','Servizi',setup8,'M3 6h7m4 0h7 M3 12h11m4 0h3 M3 18h3m4 0h11 M10 4h4v4h-4z M14 10h4v4h-4z M6 16h4v4H6z']
+ ['reviews','Recensioni e articoli',reviewPanel11,'M3 4h18v13H9l-5 4V4 M7 9h10 M7 13h7'],
+ ['closed','Chiusure',closures11,'M4 5h16v15H4z M4 10h16 M8 3v4 M16 3v4 M9 13l6 5 M15 13l-6 5'],
+ ['setup','Servizi',servicesPanel11,'M3 6h7m4 0h7 M3 12h11m4 0h3 M3 18h3m4 0h11 M10 4h4v4h-4z M14 10h4v4h-4z M6 16h4v4H6z'],
+ ['status','Stato del sito',health11,'M4 4h16v16H4z M5 12h4l2-5 3 10 2-5h3']
 ]
 function onDesk10(){return /^#sala(?:\/|$)/.test(location.hash)}
 function readSection10(){return sections10.find(x=>x[0]===location.hash.split('/')[1])?.[0]||'day'}
@@ -43,8 +47,8 @@ function paint7(){
 }
 function inspect10(i){
  section7='users';paint7()
- const row=byId('guests7').children[i]
- if(row){row.open=true;row.scrollIntoView({block:'start'})}
+ const row=byId('guest11-'+i)
+ if(row){row.open=true;row.closest('.group11').open=true;row.scrollIntoView({block:'start'})}
 }
 function byStatus10(status){
  section7='all';paint7()
@@ -58,7 +62,7 @@ function byStatus10(status){
 // Anonymous document visit. No tracking key survives a reload or a change of consent.
 let session10=null
 function track10(){
- if(!permissions.stats||!state4.pilot||state4.staff||onDesk10()||!globalThis.crypto?.randomUUID){session10=null;return}
+ if(!enabled11('stats')||!permissions.stats||!state4.pilot||state4.staff||onDesk10()||!globalThis.crypto?.randomUUID){session10=null;return}
  const route=location.hash.slice(1)
  const entry=['lavagna','ritorni','gallery','directions','voices','chi-siamo'].includes(route)?route:'home'
  if(!session10)session10={...context8(),id:crypto.randomUUID(),entry,lang,consent:true,hits:0,ms:0,start:null}
@@ -69,7 +73,7 @@ function track10(){
 }
 function ping10(stop=false){
  const v=session10
- if(!v||!permissions.stats||state4.staff)return
+ if(!v||!enabled11("stats")||!permissions.stats||state4.staff)return
  const now=performance.now()
  if(v.start!=null)v.ms+=Math.min(65000,now-v.start)
  v.start=stop||document.hidden?null:now
@@ -121,7 +125,7 @@ async function loadReport10(){
 }
 
 function networkNotice10(){
- return L('Per 24 ore confrontiamo un codice ricavato dall’IP e il tipo di browser e sistema per individuare richieste ripetute. Decide la sala.','For 24 hours we compare an IP-derived code and browser and OS families to flag repeated requests for staff review.','24 Stunden lang vergleichen wir einen aus der IP erzeugten Code, Browser und Betriebssystem. Das Team prüft Mehrfachanfragen.','Durante 24 horas comparamos un código derivado de la IP, el navegador y el sistema. El equipo revisa las solicitudes repetidas.','Pendant 24 h, nous comparons un code dérivé de l’IP, le navigateur et le système. L’équipe vérifie les demandes répétées.')
+ return L('Per individuare richieste ripetute, per 24 ore confrontiamo un codice di rete ricavato dall’IP, zona, browser, sistema, fascia di schermo e provenienza. La sala verifica i casi dubbi.','For 24 hours we compare an IP-derived network code, region, browser, system, screen size band and source for duplicate requests. Staff check possible matches.','Zur Prüfung mehrfacher Anfragen vergleichen wir 24 Stunden lang einen IP-basierten Netzwerkcode, Region, Browser, System, Bildschirmklasse und Herkunft. Das Team prüft Treffer.','Para detectar duplicados comparamos durante 24 horas un código de red basado en la IP, región, navegador, sistema, tamaño de pantalla y procedencia. El equipo revisa las coincidencias.','Pour repérer les doublons, nous comparons pendant 24 h un code dérivé de l’IP, la région, le navigateur, le système, la catégorie d’écran et la provenance. L’équipe vérifie les correspondances.')
 }
 function statsNotice10(){
  return L('Con il tuo consenso misuriamo visite, tempo sulla pagina, zona approssimativa, provenienza, lingua e tipo di dispositivo per 30 giorni.','With consent we measure visits, visible time, approximate region, source, language and device type for 30 days.','Mit Einwilligung messen wir Besuche, Sichtzeit, ungefähre Region, Herkunft, Sprache und Gerätetyp für 30 Tage.','Con permiso medimos visitas, tiempo visible, región aproximada, origen, idioma y tipo de dispositivo durante 30 días.','Avec accord, nous mesurons visites, temps visible, région approximative, provenance, langue et type d’appareil pendant 30 jours.')

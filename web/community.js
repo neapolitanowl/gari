@@ -24,7 +24,7 @@ function sourceNote(original,code){
  return `<details class="original"><summary>${L('Originale','Original Italian','Italienisches Original','Original en italiano','Original italien')}</summary><p lang="it">${original}</p></details>`
 }
 function editor(){
- return `<details><summary>Recensioni e articoli</summary>
+ return `<div class="panel11"><h3>Aggiungi una recensione o un articolo</h3>
  <p>Aggiungi un breve estratto che puoi pubblicare o un tuo riassunto. Metti in evidenza solo testi fedeli alla fonte. Le voci più recenti appaiono per prime.</p>
  <form id="editor" onsubmit="event.preventDefault();addPiece(this)">
  <label>Formato<select class="field4" name="kind"><option value="review">Recensione</option><option value="article">Articolo</option></select></label>
@@ -36,7 +36,8 @@ function editor(){
  <details><summary>Traduzioni facoltative</summary>${langs.slice(1).map(k=>`<label>${k.toUpperCase()}<input class="field4" name="${k}" maxlength="115"></label>`).join('')}</details>
  <label class="tick"><input required type="checkbox">Ho controllato fonte e permesso di pubblicazione.</label>
  <button class="btn">${state4.live?'Pubblica':'Pubblica nella prova'}</button></form>
- ${(state4.board?.editorial||[]).map((e,i)=>`<div class="line">${escapeText(e.who)} · ${escapeText(e.where)} ${button('Rimuovi',"changeBoard({action:'unpublish',index:"+i+"})",'txt')}</div>`).join('')}</details>`
+ </div><div class="panel11"><h3>Pubblicati dalla sala</h3>${!state4.board?.editorial?.length?'<p>Nessun inserimento manuale.</p>':''}
+ ${(state4.board?.editorial||[]).map((e,i)=>`<div class="line">${ext(safeURL(e.url),escapeText(e.who))} · ${escapeText(e.where)} · ${escapeText(e.date)}<p>${escapeText(e.text.it)}</p> ${button('Rimuovi',"changeBoard({action:'unpublish',index:"+i+"})",'txt')}</div>`).join('')}</div>`
 }
 function addPiece(f){
  const obj=Object.fromEntries(new FormData(f))
@@ -44,7 +45,7 @@ function addPiece(f){
 }
 function socialCards(){
  const posts=updates.posts.filter(x=>safeURL(x.url))
- if(!posts.length)return ''
+ if(!enabled11('social')||!posts.length)return ''
  return `<section class="section"><h2>${T.social}</h2><div class="trio">${posts.slice(0,3).map(p=>`<article>${permissions.media&&safeURL(p.image)?`<img class="feedpic" referrerpolicy="no-referrer" loading="lazy" alt="${escapeText(p.where)} · Gari" src="${safeURL(p.image)}">`:''}<small>${escapeText(p.where)} · ${escapeText(p.date)}</small><p>${localise(p.text)}</p>${ext(safeURL(p.url),T.original)}</article>`).join('')}</div>${permissions.media?'':button(T.cookies,'privacyMenu()','txt')}</section>`
 }
 function livePhotoArt(){

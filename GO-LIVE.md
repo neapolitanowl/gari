@@ -2,20 +2,20 @@
 
 ## 1. Update the working preview first
 
-This release targets neapolitanowl/gari main after PR #5 (538fc5abfcdb). Use Node 24. Keep the old branch intact if your local main has uncommitted work. Save the patch to Downloads. The ZIP is an alternative full tree including dotfiles. Use one method.
+This release targets neapolitanowl/gari main after PR #6 (33f6e3855f64). Use Node 24. Keep the old branch intact if your local main has uncommitted work. Save the patch to Downloads. The ZIP is an alternative full tree including dotfiles. Use one method.
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/sala-mobile
-git apply --check ~/Downloads/Gari-sala.patch
-git apply --index ~/Downloads/Gari-sala.patch
+git switch -c feat/serate
+git apply --check ~/Downloads/Gari-serate.patch
+git apply --index ~/Downloads/Gari-serate.patch
 npm test
 git diff --cached --check
 git diff --cached --stat
-git commit -m "feat: rebuild the staff dashboard and automate dish return alerts"
-git push -u origin feat/sala-mobile
-gh pr create --base main --title "Gari | Mobile staff dashboard, booking checks, analytics and dish alerts" --body-file PULL_REQUEST.md
+git commit -m "feat: publish event menus and simplify the Gari staff dashboard"
+git push -u origin feat/serate
+gh pr create --base main --title "Gari | Event menus, WhatsApp alerts, guest checks, and interactive reports" --body-file PULL_REQUEST.md
 ~~~
 
 For the ZIP, copy the contents of gari/ into the clean feature branch, including .github, and replace the two git apply commands with `git add -A`. GitHub CLI is optional. If using a token for git push, it must allow workflow changes. Back up D1 privately before rollout. Keep all exports outside Git.
@@ -54,11 +54,11 @@ The preview uses the existing test allow-list. Live dispatch only targets verifi
 - In Twilio set the inbound webhook for this sender to POST `<PUBLIC_URL>/hooks/whatsapp` with standard form encoding, no query parameters, redirects, or extra slash. Preserve any existing inbound support routing before changing a sender. This handler records signed opt-outs and returns empty TwiML. It is not a conversational inbox and does not process delivery callbacks. STOP remains suppressed across profiles. Re-enrolment after STOP requires manual review.
 - Enable Supabase phone OTP. In a private test with no other subscribers, set WA_LIMIT=1, ALLOW_SEND=YES, and ALLOW_DISH_SEND=YES. Sign in with the tester’s verified phone. Archive a dish, select it in **Avvisami quando ritorna**, tick WhatsApp, and save. Restore the dish. Verify receipt on the actual handset and in Twilio. Saving again must not repeat the alert. Test STOP and unchecking separately. Confirm an unverified account receives nothing. Keep both send switches off if any check fails.
 - The cap counts attempts in this D1 database for the life of the counter, shared across WhatsApp sends. Raise WA_LIMIT deliberately up to 100 after checking actual Twilio balance and pricing. It never resets automatically. This limit is independent of provider charges. A sender, approved templates, and SMS OTP may cost money.
-- The Worker claims up to ten alerts on publication and checks for remaining jobs every five minutes. A return is an inactive → active change, including photo imports. It checks the current menu, cycle, verified phone, consent, subscription, block list, and prior phone claims. Alerts older than 24 hours are ignored. Ambiguous attempts are held for a Twilio log check. Queued means provider acceptance only. Other campaigns and celebration messages remain test features.
+- The Worker claims up to ten alerts on publication and checks for remaining jobs every five minutes. A return is an inactive → active change, including photo imports. It checks the current menu, cycle, verified phone, consent, subscription, block list, and prior phone claims. Alerts older than 24 hours are ignored. Ambiguous attempts are held for a Twilio log check. Queued means provider acceptance only. See [SERATE.md](SERATE.md) for event campaigns. Celebration messages remain test features.
 
 ## 4. Privacy and acceptance
 
 - The staff dashboard compares contacts and past attendance. A three-name cluster from one network in 24 hours triggers a manual review. The app stores a keyed IP-derived value and a browser/OS family for matching. The response excludes the key and network digest. The app does not retain raw IP addresses, raw user agents, hardware fingerprints, or complete referring URLs. Cloud providers may have separate logs. The hourly cleanup removes expired signals. There is no automatic rejection.
-- Optional analytics use a random in-memory ID per load. Time measures page visibility, not attention. The report covers 1, 7, or 30 days with location, source, device, language, and entry breakdowns. Opting out stops collection. Booking context needs an additional checkbox. Traffic records expire after 30 days with scheduled cleanup. Booking history, volunteered contacts, the older optional booking fields, alert suppression, and account data need a documented retention and deletion process. No historical backfill.
+- Optional analytics use a random in-memory ID per load. Time measures page visibility, not attention. The report covers 1, 7, or 30 days with location, source, device, language, and entry breakdowns. Opting out stops collection. Submitting a web booking automatically provides broad context for the 24-hour duplicate check. The booking form explains it separately. Traffic records expire after 30 days with scheduled cleanup. Booking history, volunteered contacts, the older optional booking fields, alert suppression, and account data need a documented retention and deletion process. No historical backfill.
 - Before opening to diners, validate the notice, permissions for photos and reviews, data retention and deletion, staff access, signed opt-outs, and provider terms. Test a real device for each enabled login, verify the callback, close and reopen a date, run simultaneous booking confirmations at the capacity boundary, and check a restored backup. Test a real chalkboard photo with auto-publish off first. Only enable it once the results match the handwriting. Confirm that all required restaurant information is correct.
-- For incidents, turn off ALLOW_DISH_SEND and ALLOW_SEND first. Stop accepting new requests by taking the live Worker out of service if necessary. Roll back to a known-good live Worker version and preserve the live D1. Never point diners to the trial as a fallback for real bookings.
+- For incidents, turn off ALLOW_EVENT_SEND, ALLOW_DISH_SEND, and ALLOW_SEND first. Stop accepting new requests by taking the live Worker out of service if necessary. Roll back to a known-good live Worker version and preserve the live D1. Never point diners to the trial as a fallback for real bookings.

@@ -12,10 +12,10 @@ function render(l=lang){
  if(failed&&!state4.pilot)T.demo=T.nosave
  const menu=['#lavagna','#ritorni'].includes(location.hash)
  rootEl.innerHTML=`${!state4.live||state4.signedIn||state4.staff||state4.visitor?`<div class="notice user10"><span>${state4.live?'Gari · Napoli':T.demo}</span>${state4.staff||state4.visitor||state4.signedIn?button(T.out6,'logout6()','exit10'):''}</div>`:''}<header><a href="#home"><img src="mark.png" alt="Gari Osteria Giappoletana"></a>
- <nav><a href="#home" ${(!location.hash||location.hash==='#home')?'aria-current="page"':''}>${L('Home','Home','Startseite','Inicio','Accueil')}</a><a href="#lavagna" ${menu?'aria-current="page"':''}>${T.menu}</a><a href="#chi-siamo" ${location.hash==='#chi-siamo'?'aria-current="page"':''}>${T.about8}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
+ <nav><a href="#home" ${(!location.hash||location.hash==='#home')?'aria-current="page"':''}>${L('Home','Home','Startseite','Inicio','Accueil')}</a><a href="#lavagna" ${menu?'aria-current="page"':''}>${T.menu}</a><button class="expand11" type="button" aria-expanded="false" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">${L('Altro','More','Mehr','Más','Plus')} <span aria-hidden="true">⌄</span></button><a href="#chi-siamo"  ${location.hash==='#chi-siamo'?'aria-current="page"':''}>${T.about8}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
  <div class="actions">${topAccount()}${button(T.book,"calendar()","reserve")}
  <select aria-label="Lingua / Language" onchange="render(this.value)">${langs.map(k=>`<option value="${k}" ${lang===k?'selected':''}>${k.toUpperCase()}</option>`).join('')}</select></div></header>
- <main>${feast9(today)}${menu?menuBoard():location.hash==='#chi-siamo'?newspaper8():navHome()}</main>
+ <main>${feast9(today)}${location.hash.startsWith('#evento/')?eventDetail11():menu?menuBoard():location.hash==='#chi-siamo'?newspaper8():navHome()}</main>
  <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.live&&safeURL(state4.privacy)?ext(safeURL(state4.privacy),'Privacy',''):''}</footer>${banner()}`
 }
 function show(title,body,ownerMode=false){
@@ -34,6 +34,7 @@ function full(d,s){
 function changeMonth(i){cursor=new Date(cursor.getFullYear(),cursor.getMonth()+i,1,12);day='';time='';calendar()}
 function calendar(keep=false){
  if(state4.staff&&state4.pilot)return goDesk10('day')
+ if(!enabled11('booking'))return show(T.book,call11())
  if(failed||!state4.pilot)return show(T.book,T.nosave)
  if(!keep&&state4.pilot&&!busy4){
   const token=++refreshRoom9

@@ -64,7 +64,7 @@ function publicConfirmation(){
  <fieldset class="contacts8"><legend>${T.contact8}</legend>
  <label>${T.phone6}<input class="field4" name="phone" type="tel" maxlength="28" autocomplete="tel" placeholder="+39 …" value="${escapeText(state4.verified?.phone?.replace(/^\+?/,'+'))}"></label>
  <label>Email<input class="field4" name="email" type="email" maxlength="180" autocomplete="email" value="${escapeText(state4.verified?.email)}"></label>
- <p class="muted">${T.record8} ${networkNotice10()}</p>${permissions.stats?`<label class="tick"><input name="shareContext" type="checkbox">${T.security8}</label>`:''}<div role="alert"></div></fieldset>
+ <p class="muted">${T.record8} ${networkNotice10()}</p><div role="alert"></div></fieldset>
  <p>${T.demo}</p><button class="btn">${T.send7}</button></form>${button(T.back,'calendar()','txt')}`)
 }
 function request7(f){
@@ -75,6 +75,6 @@ function request7(f){
  if((!phone&&!email)||(phone&&!/^\+?[\d ().-]+$/.test(phone))||(phone&&phone.replace(/\D/g,'').length<8)){
   f.querySelector('[role=alert]').textContent=T.contact8;return
  }
- const r={day,time,n,status,phone,email,context:f.elements.shareContext?.checked?context8():null,name:f.elements.nickname?.value.trim()}
+ const r={day,time,n,status,phone,email,context:context8(),name:f.elements.nickname?.value.trim()}
  record4(r,status,()=>{render();statsEvent('booking');result(r)})
 }

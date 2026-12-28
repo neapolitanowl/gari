@@ -66,17 +66,25 @@ function datesView(){
  const p=prefs()
  return `${guestPicker(false)}<p class="muted">${state4.signedIn?(state4.live?'':T.demo):T.demoSave.replace('Marco',guestName)}</p>${failed?`<div role="alert">${T.nosave}</div>`:''}
  ${dateRows(p)}
- <div class="optins">${[['greetings',T.wish],['offers',T.invites],['regular',T.history],['share',T.share]].map(([k,label])=>`<label><input type="checkbox" ${p[k]?'checked':''} ${k==='regular'&&!p.offers?'disabled':''} onchange="setConsent('${k}',this.checked)">${label}</label>`).join('')}</div>
+ <div class="optins">${[['greetings',T.wish],['offers',L('Inviti e offerte WhatsApp · Avvisami delle serate di Gari. Rispondi STOP per interrompere.','WhatsApp me about Gari offers and events. Reply STOP to opt out.','Angebote und Veranstaltungen per WhatsApp. STOP zum Abmelden.','Ofertas y eventos por WhatsApp. Responde STOP para cancelar.','Offres et événements sur WhatsApp. Répondez STOP pour arrêter.')],['regular',T.history],['share',T.share]].map(([k,label])=>`<label><input type="checkbox" ${p[k]?'checked':''} ${k==='regular'&&!p.offers||k==='offers'&&state4.live&&!p.offers&&(!state4.eventsReady||!state4.verified?.phone)?'disabled':''} onchange="setConsent('${k}',this.checked)">${label}</label>`).join('')}</div>
+ ${state4.live&&!p.offers&&(!state4.eventsReady||!state4.verified?.phone)?liveAlertHelp11():''}
  <h3>${T.pastDates}</h3>${state4.visits.map((v,i)=>`<div class="line">${v.day} · ${v.slot} · ${v.party} · ${v.channel==='phone'?'☎':'Web'}<br>${requests.some(r=>r.day===v.day)?button(T[v.status],"result(requests.find(r=>r.day==='DAY'))".replace('DAY',v.day),'txt'):T[v.status]}</div>`).join('')}${button(T.table,'calendar()')}`
 }
 function dateFields(k='birthday'){return k==='return'?`<input type="date" class="field4" id="rt" min="${key(today)}" required>`:k==='xmas'?'<p>25 / 12</p>':`<div class="flex"><select required aria-label="DD" id="dd">${options('day',31)}</select><select required aria-label="MM" id="mm">${options('month',12)}</select></div>`}
 function dateSelect(){const k=byId('type4').value;if(!!byId('rt')!==(k==='return'))byId('parts').innerHTML=dateFields(k)}
-async function updatePreferences(p){if(busy4)return;busy4=true;await sync4({op:'prefs',prefs:{...p,lang}});busy4=false;profile()}
-function setConsent(k,v){updatePreferences({...prefs(),[k]:v})}
+async function updatePreferences(p,eventOpt=false){
+ if(busy4)return
+ busy4=true
+ const ok=await sync4({op:'prefs',eventOpt,prefs:{...p,lang}})
+ busy4=false
+ if(!ok||eventOpt&&state4.live&&!prefs().offers)return show(T.profile,T.nosave+button(T.back,'profile()'))
+ profile()
+}
+function setConsent(k,v){updatePreferences({...prefs(),[k]:v},k==='offers'&&v)}
 function eraseDate(i){updatePreferences({...prefs(),dates:prefs().dates.filter((e,j)=>i!==j)})}
 async function record4(r,status,done){
  if(busy4)return;busy4=true
- let ok=await sync4({op:'visit',name:r.name,phone:r.phone,email:r.email,context:r.context,lang,day:r.day,slot:r.time||r.slot,party:r.n||r.party,channel:r.channel||'web',status})
+ let ok=await sync4({op:'visit',eventId:location.hash.startsWith('#evento/')?location.hash.slice(8):undefined,name:r.name,phone:r.phone,email:r.email,context:r.context,lang,day:r.day,slot:r.time||r.slot,party:r.n||r.party,channel:r.channel||'web',status})
  busy4=false;if(ok)done();else show(T.profile,`<p>${T.nosave}</p>`)
 }
 async function clear4(){if(await sync4({op:'reset'})){alerts={};memories=[];onMenu=false;day=time='';render()}profile()}
