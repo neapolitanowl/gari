@@ -2,6 +2,7 @@ name = "gari-prova"
 main = "pilot.mjs"
 compatibility_date = "2026-01-01"
 workers_dev = true
+keep_vars = true
 [build]
 command = "node build.mjs"
 [[d1_databases]]
@@ -11,3 +12,6 @@ database_id = "REPLACE_WITH_DATABASE_ID"
 migrations_dir = "drizzle"
 [triggers]
 crons = ["0 9 * * *", "17 * * * *"]
+
+[ai]
+binding = "AI"

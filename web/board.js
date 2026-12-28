@@ -2,8 +2,8 @@ const boardWords=`example|Menù d’esempio · 2 novembre 2026|Sample menu · 2 
 candle|A lume di candela|By candlelight|Bei Kerzenschein|A la luz de las velas|Aux chandelles
 pp|a persona|per person|pro Person|por persona|par personne
 paired|Abbiamo spento le luci, mica i fornelli. Cinque portate, calici abbinati inclusi.|We turned off the lights, not the stove. Five courses with paired drinks included.|Licht aus, Herd an. Fünf Gänge mit Getränkebegleitung inklusive.|Apagamos las luces, pero los fogones siguen encendidos. Cinco platos con maridaje incluido.|On a éteint les lumières, les fourneaux tournent toujours. Cinq plats, accords inclus.
-showPair|Mostra gli abbinamenti|Show pairings|Getränke anzeigen|Ver maridajes|Afficher les accords
-hidePair|Nascondi gli abbinamenti|Hide pairings|Getränke ausblenden|Ocultar maridajes|Masquer les accords
+showPair|Mostra gli abbinamenti|Show drink pairings|Getränkebegleitung anzeigen|Ver maridajes|Afficher les accords
+hidePair|Nascondi gli abbinamenti|Hide drink pairings|Getränkebegleitung ausblenden|Ocultar maridajes|Masquer les accords
 source|Il post di Nello|Nello’s original post|Nellos Beitrag|El post de Nello|La publication de Nello
 archive|Dalla cucina di Nello|From Nello’s kitchen|Aus Nellos Küche|De la cocina de Nello|Dans la cuisine de Nello
 missing|Ti ricordi quel piatto dell’altra sera? Se non lo vedi in lavagna, chiedi a Nello quando lo rifà.|Remember that dish from your last visit? If it’s missing from the board, ask Nello when it’s coming back.|Du vermisst ein Gericht vom letzten Besuch? Frag Nello, wann es wieder auf der Karte steht.|¿Te acuerdas de aquel plato de la otra noche? Si no está en la pizarra, pregúntale a Nello cuándo vuelve.|Vous pensez encore à ce plat de l’autre soir ? S’il manque à l’ardoise, demandez à Nello quand il reviendra.
@@ -22,9 +22,9 @@ course2|Fish & chips giappoletano|Giappoletano fish & chips|Fish & Chips alla Gi
 detail2|Alici furai su crema di patate al miso, con scorze di agrumi|Fried anchovies, miso potato cream and citrus zest|Frittierte Sardellen, Kartoffelcreme mit Miso und Zitrusabrieb|Boquerones fritos, crema de patata al miso y ralladura de cítricos|Anchois frits, crème de pomme de terre au miso et zestes d’agrumes
 course3|Gnocchetti e moscardini|Gnocchetti with baby octopus|Gnocchetti mit kleinen Kraken|Ñoquis con pulpitos|Gnocchetti et petits poulpes
 detail3|Sugo affumicato al baba ganoush|Smoky baba ganoush sauce|Rauchige Baba-Ganoush-Sauce|Salsa ahumada de baba ganoush|Sauce fumée au baba ganoush
-course4|Tataki di tonno al papavero|Poppy seed tuna tataki|Thunfisch-Tataki im Mohnmantel|Tataki de atún con amapola|Tataki de thon au pavot
+course4|Tataki di tonno al papavero|Tuna tataki in a poppy seed crust|Thunfisch-Tataki im Mohnmantel|Tataki de atún en costra de semillas de amapola|Tataki de thon au pavot
 detail4|Composta di cipolla rossa e vincotto alla cannella|Red onion compote and cinnamon vincotto|Rotes Zwiebelkompott und Vincotto mit Zimt|Compota de cebolla roja y vincotto con canela|Compotée d’oignon rouge et vincotto à la cannelle
-course5|Raviolino di pasta fillo|Filo pastry raviolo|Raviolo aus Filoteig|Ravioli de masa filo|Raviole en pâte filo
+course5|Raviolino di pasta fillo|Filo pastry raviolo|Raviolo aus Filoteig|Ravioli de pasta filo|Raviole en pâte filo
 detail5|Ricotta, miele e cannella|Ricotta, honey and cinnamon|Ricotta, Honig und Zimt|Ricotta, miel y canela|Ricotta, miel et cannelle`.split('\n').map(r=>r.split('|'))
 words.push(...boardWords)
 const wines=['Falanghina spumantizzata · Millenovecento86','Gewürztraminer · Tremisse','Garnacha Rosé · La Sastrería','Pecorino Terre d’Abruzzo · Cantine Tollo','Soplica Wiśniowa']
@@ -36,10 +36,11 @@ function toggleWines(b){pairings=!pairings;b.textContent=pairings?T.hidePair:T.s
 function menuBoard(){
  return `<section id="menu" class="menu-board"><div class="board-copy">
  <div class="board-title"><h1>${T.menu}</h1>${love}</div>
+ ${isSample()||activeDishes().length?` <button class="txt toggle" aria-expanded="${pairings}" onclick="toggleWines(this)">${pairings?T.hidePair:T.showPair}</button>${tableWine8()}`:''}
  ${activeDishes().map(specialDish).join('')}
  ${isSample()?`<div class="event"><div><small>${T.example}</small><h2>${T.candle}</h2></div><div class="tag"><b>40 €</b><span>${T.pp}</span></div></div>
  <p class="paired">${T.paired}</p>
- <button class="txt toggle" aria-expanded="${pairings}" onclick="toggleWines(this)">${pairings?T.hidePair:T.showPair}</button>
+
  <ol class="courses">${wines.map((wine,i)=>`<li><h3>${T['course'+(i+1)]}</h3><div>${T['detail'+(i+1)]}</div><div class="wine" ${pairings?'':'hidden'}>${glass}${wine}</div></li>`).join('')}</ol>`:activeDishes().length?'':`<p>${T.days}</p>`}
  <p class="muted">${T.allergy}</p><div class="flex">${button(T.table,'calendar()')}${isSample()?`<a class="txt" href="https://www.instagram.com/gari_osteria_giappoletana/p/DfDLom5x2U-/" rel="noopener" target="_blank">${T.source}</a>`:''}</div></div>
  <div class="food"><figure><img src="p11.jpg" alt="Gari · Napoli"><figcaption><span>${T.archive}</span><b>Napoli · Rione Alto</b></figcaption></figure></div></section>

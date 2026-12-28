@@ -7,17 +7,17 @@ second|stasera?|tonight?|heute Abend?|esta noche?|ce soir ?
 intro|Un’osteria al Rione Alto, dove Nello Laezza porta Napoli e il Giappone alla stessa tavola. Ogni sera si ricomincia dalla lavagna.|In Rione Alto, Nello Laezza brings Naples and Japan to the same table. It all starts again each evening with a fresh blackboard.|In Rione Alto bringt Nello Laezza Neapel und Japan an einen Tisch. Jeden Abend beginnt er mit einer neuen Speisekarte.|En Rione Alto, Nello Laezza sienta a Nápoles y Japón a la misma mesa. Cada noche todo empieza de nuevo en la pizarra.|Au Rione Alto, Nello Laezza réunit Naples et le Japon à la même table. Chaque soir, tout recommence sur l’ardoise.
 table|Prenota un tavolo|Book a table|Tisch reservieren|Reserva una mesa|Réserver une table
 old|Dall’archivio di Nello|From Nello’s archive|Aus Nellos Archiv|Del archivo de Nello|Dans les archives de Nello
-dish|Ramen con gallo affumicato e gamberone|Smoked rooster and king prawn ramen|Ramen mit geräuchertem Hahn und Riesengarnele|Ramen de gallo ahumado y langostino|Ramen au coq fumé et à la gambas
+dish|Ramen con gallo affumicato e gamberone|Ramen with smoked cockerel and king prawn|Ramen mit geräuchertem Hahn und Riesengarnele|Ramen de gallo ahumado y langostino|Ramen au coq fumé et à la gambas
 dish2|Polpo affumicato e confettura di rose|Smoked octopus with rose jam|Geräucherter Oktopus mit Rosenkonfitüre|Pulpo ahumado con mermelada de rosas|Poulpe fumé et confiture de roses
 story|Due piatti delle sere passate. Scegli il tuo preferito e ti avvisiamo quando torna.|Two dishes from past menus. Pick your favourite for a one-off alert when it returns.|Zwei Gerichte von früheren Abenden. Wir melden uns einmal, sobald dein Favorit wieder da ist.|Dos platos de otras noches. Te avisamos una vez cuando vuelva tu favorito.|Deux plats des soirs passés. On vous prévient une fois au retour de votre préféré.
-alert|Avvisami quando torna|Tell me when it’s back|Bei Rückkehr benachrichtigen|Avísame cuando vuelva|Prévenez-moi à son retour
+alert|Avvisami quando torna|Let me know when it’s back|Benachrichtige mich, wenn es das wieder gibt|Avísame cuando vuelva|Prévenez-moi à son retour
 now|In lavagna oggi|On the menu today|Heute auf der Karte|Hoy en la carta|À la carte ce soir
 here|Vieni a trovarci|Find us|Anfahrt|Cómo llegar|Nous trouver
 map|Apri la mappa|Open map|Karte öffnen|Ver mapa|Ouvrir la carte
 reviews|Recensioni su Tripadvisor|Tripadvisor reviews|Tripadvisor-Bewertungen|Opiniones en Tripadvisor|Avis sur Tripadvisor
 days|Da martedì a sabato, dalle 20.00|Tuesday to Saturday from 20:00|Dienstag bis Samstag ab 20 Uhr|De martes a sábado desde las 20:00|Du mardi au samedi à partir de 20 h
 guests|Persone|Guests|Personen|Personas|Couverts
-open|Libero|Free|Frei|Libre|Libre
+open|Disponibile|Available|Frei|Disponible|Disponible
 wait|In lista|Waitlist|Warteliste|En lista|En attente
 closed|Chiuso|Closed|Geschlossen|Cerrado|Fermé
 pick|Scegli una data|Choose a date|Datum wählen|Elige la fecha|Choisir une date

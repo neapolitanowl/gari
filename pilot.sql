@@ -10,3 +10,57 @@ CREATE TABLE IF NOT EXISTS people7 (
  blocked INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS sessions6_by_account ON sessions6(account);
+
+CREATE TABLE IF NOT EXISTS contacts8(
+ account TEXT NOT NULL, day TEXT NOT NULL, phone TEXT, email TEXT,
+ phone_ok INTEGER NOT NULL, email_ok INTEGER NOT NULL, checked INTEGER NOT NULL DEFAULT 0,
+ created INTEGER NOT NULL, language TEXT, country TEXT, browser TEXT, platform TEXT, referral TEXT,
+ PRIMARY KEY(account,day)
+);
+CREATE INDEX IF NOT EXISTS contact_phone8 ON contacts8(phone);
+CREATE INDEX IF NOT EXISTS contact_email8 ON contacts8(email);
+CREATE TABLE IF NOT EXISTS geolimit8 (name TEXT PRIMARY KEY, stamp INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS team9 (
+ account TEXT PRIMARY KEY REFERENCES people7(account),
+ provider TEXT NOT NULL, email TEXT NOT NULL, granted INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit9 (
+ id INTEGER PRIMARY KEY, account TEXT NOT NULL, action TEXT NOT NULL, stamp INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS menu_history9 (
+ version INTEGER PRIMARY KEY, stamp INTEGER NOT NULL, action TEXT NOT NULL, snapshot TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS watch9 (
+ guest TEXT NOT NULL, dish TEXT NOT NULL, cycle INTEGER NOT NULL,
+ stamp INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'preview',
+ PRIMARY KEY(guest,dish,cycle)
+);
+CREATE TABLE IF NOT EXISTS budget9 (
+ channel TEXT PRIMARY KEY, used INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS service9 ON gari_visits(scope,day,status,slot);
+
+-- A single dinner service. Each party consumes whole table units until cancelled.
+CREATE TABLE IF NOT EXISTS room9 (
+ day TEXT PRIMARY KEY, total INTEGER NOT NULL CHECK(total BETWEEN 0 AND 100),
+ seats INTEGER NOT NULL CHECK(seats BETWEEN 1 AND 8)
+);
+CREATE VIEW IF NOT EXISTS usage9 AS
+ SELECT v.day, SUM((v.party + COALESCE(r.seats,base.seats,4)-1)/COALESCE(r.seats,base.seats,4)) AS occupied
+ FROM gari_visits v LEFT JOIN room9 r ON r.day=v.day LEFT JOIN room9 base ON base.day='*'
+ WHERE v.scope='gari-pilot' AND v.status IN ('done','visited') GROUP BY v.day;
+
+CREATE TABLE IF NOT EXISTS signals10 (
+ account TEXT, day TEXT, stamp INTEGER NOT NULL, net TEXT, client TEXT,
+ region TEXT, screen TEXT, PRIMARY KEY(account,day)
+);
+CREATE INDEX IF NOT EXISTS expiry10 ON signals10(stamp);
+CREATE TABLE IF NOT EXISTS visits10 (
+ id TEXT PRIMARY KEY, day TEXT, created INTEGER, hits INTEGER, seconds INTEGER,
+ country TEXT, region TEXT, browser TEXT, platform TEXT, source TEXT, screen TEXT, entry TEXT, lang TEXT
+);
+CREATE INDEX IF NOT EXISTS day10 ON visits10(day);
+CREATE TABLE IF NOT EXISTS consent10 (account TEXT PRIMARY KEY, phone TEXT NOT NULL, stamp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS stop10 (phone TEXT PRIMARY KEY, stamp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS claimed10 (phone TEXT, dish TEXT, cycle INTEGER, stamp INTEGER, PRIMARY KEY(phone,dish,cycle));

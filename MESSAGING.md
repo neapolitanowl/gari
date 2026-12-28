@@ -1,12 +1,17 @@
 # Testing the three channels
 
+This page covers the preview. The live Worker supports dish-return alerts with signed STOP. Follow [GO-LIVE.md](GO-LIVE.md) before enabling any real recipients.
+
+
+Use SETUP.md for the current Cloudflare dashboard instructions. The local command-line sender runs outside D1 and cannot enforce the deployed WhatsApp budget. The returning-dish test is separate from the older sample scheduler.
+
 ## Zero-cost checks
 
 Run npm test on Node 24. The test double checks payloads, disabled sending, provider rejection, a staff template, a scheduled family greeting and duplicate prevention. The tests do not prove handset delivery. The separate Gmail self-test used the booking formatter and reached the owner's own inbox. It did not exercise Resend.
 
 ## Nello’s test screen
 
-Open Guida per Nello → Prova i messaggi. Choose one of 13 fictional examples and a channel. Previewing works without any credentials. For a real test use the Cloudflare setup below with the provider secrets for just that channel, TEST_MOBILE or TEST_EMAIL, ALLOW_LAB=YES and ALLOW_SEND=YES. Leave TEST_OPT_IN off and remove STAFF_TEMPLATE during manual tests so the scheduled and staff routes stay inactive. Tick the single-send box only after checking the masked destination. The Worker allows up to three test submissions per 15-minute IP window. Neither the guest form nor the test request chooses a recipient. Check the provider receipt and device separately. Turn both switches off afterwards. Phone OTP delivery is configured separately in Supabase.
+See **[SETUP.md](SETUP.md)** for the Worker sandbox settings. Open **Sala di Nello → Servizi → Prova i messaggi**. For WhatsApp and SMS re-enter the international phone number matching TEST_MOBILE. Choose one of 13 fictional examples and a channel. Previewing works without any credentials. For a real test use the Cloudflare setup below with the provider secrets for just that channel, TEST_MOBILE or TEST_EMAIL, ALLOW_LAB=YES and ALLOW_SEND=YES. Leave TEST_OPT_IN off and remove STAFF_TEMPLATE during manual tests so the scheduled and staff routes stay inactive. Tick the single-send box only after checking the masked destination. The Worker allows up to three test submissions per 15-minute IP window. Neither the guest form nor the test request chooses a recipient. Check the provider receipt and device separately. Turn both switches off afterwards. Phone OTP delivery is configured separately in Supabase.
 
 ## One real test at a time
 

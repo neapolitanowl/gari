@@ -4,7 +4,7 @@
     "dev": "node build.mjs && node dev.mjs",
     "build": "node build.mjs",
     "db:generate": "drizzle-kit generate",
-    "test": "node build.mjs && node test.mjs && node qa.mjs && node check.mjs && node access.test.mjs",
+    "test": "node build.mjs && node test.mjs && node qa.mjs && node check.mjs && node access.test.mjs && node osteria.test.mjs && node production.test.mjs",
     "deploy:pilot": "node build.mjs && npx wrangler@4 deploy"
   },
   "devDependencies": {

@@ -64,7 +64,7 @@ function previewQueue(){const rows=state4.queue.filter(q=>q.kind!=='regular'||!s
 function timeText(e){return dt(parse(e.type==='return'?e.date:'2028-'+e.date),e.type==='return'?{dateStyle:'medium'}:{day:'numeric',month:'long'})}
 function datesView(){
  const p=prefs()
- return `${guestPicker(false)}<p class="muted">${state4.signedIn?T.demo:T.demoSave.replace('Marco',guestName)}</p>${failed?`<div role="alert">${T.nosave}</div>`:''}
+ return `${guestPicker(false)}<p class="muted">${state4.signedIn?(state4.live?'':T.demo):T.demoSave.replace('Marco',guestName)}</p>${failed?`<div role="alert">${T.nosave}</div>`:''}
  ${dateRows(p)}
  <div class="optins">${[['greetings',T.wish],['offers',T.invites],['regular',T.history],['share',T.share]].map(([k,label])=>`<label><input type="checkbox" ${p[k]?'checked':''} ${k==='regular'&&!p.offers?'disabled':''} onchange="setConsent('${k}',this.checked)">${label}</label>`).join('')}</div>
  <h3>${T.pastDates}</h3>${state4.visits.map((v,i)=>`<div class="line">${v.day} · ${v.slot} · ${v.party} · ${v.channel==='phone'?'☎':'Web'}<br>${requests.some(r=>r.day===v.day)?button(T[v.status],"result(requests.find(r=>r.day==='DAY'))".replace('DAY',v.day),'txt'):T[v.status]}</div>`).join('')}${button(T.table,'calendar()')}`
@@ -76,7 +76,7 @@ function setConsent(k,v){updatePreferences({...prefs(),[k]:v})}
 function eraseDate(i){updatePreferences({...prefs(),dates:prefs().dates.filter((e,j)=>i!==j)})}
 async function record4(r,status,done){
  if(busy4)return;busy4=true
- let ok=await sync4({op:'visit',name:r.name,day:r.day,slot:r.time||r.slot,party:r.n||r.party,channel:r.channel||'web',status})
+ let ok=await sync4({op:'visit',name:r.name,phone:r.phone,email:r.email,context:r.context,lang,day:r.day,slot:r.time||r.slot,party:r.n||r.party,channel:r.channel||'web',status})
  busy4=false;if(ok)done();else show(T.profile,`<p>${T.nosave}</p>`)
 }
 async function clear4(){if(await sync4({op:'reset'})){alerts={};memories=[];onMenu=false;day=time='';render()}profile()}

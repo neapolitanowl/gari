@@ -85,19 +85,26 @@ try{
  const item=await (await visit('/api/guest',publication,true)).json()
  assert.equal(item.board.editorial[0].text.es,'Translation')
  assert.equal((await visit('/api/guest',{op:'board',action:'unpublish',version:1,index:0},true)).status,200)
- const test={confirm:true,channel:'sms',body:'[PROVA GARI] Test'}
+ const test={confirm:true,channel:'sms',destination:'+15005550006',body:'[PROVA GARI] Test'}
  assert.equal((await visit('/trial/test',test,true)).status,400)
  Object.assign(env,{ALLOW_SEND:'YES',ALLOW_LAB:'YES',TEST_MOBILE:'+15005550006',TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),TWILIO_AUTH_TOKEN:'mock',SMS_FROM:'+15005550006'})
  assert.equal((await visit('/trial/test',test)).status,403)
  assert.equal((await visit('/trial/test',test,true)).status,200)
+ Object.assign(env,{WHATSAPP_FROM:'+15005550006'})
+ const wa={...test,channel:'whatsapp'}
+ assert.equal((await visit('/trial/test',{...wa,destination:'+15005550005'},true)).status,422)
+ assert.equal((await visit('/trial/test',wa,true)).status,200)
+ assert.equal((await visit('/trial/test',wa)).status,403)
+ console.log('PASS WhatsApp allow-list, staff session, and provider acceptance (mock)')
  console.log('PASS Meta filters, updates, approved articles, translations, reviews, staff send gates (mock only)')
 }finally{globalThis.fetch=original}
 const storage=new Map()
 const ctx=vm.createContext({console,URL,location:{hash:''},matchMedia:()=>({matches:false}),setInterval(){},window:{scrollTo(){}},addEventListener(){},document:{documentElement:{},getElementById:()=>({}),querySelector:()=>({addEventListener(){},showModal(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:()=>new Promise(()=>{})})
 const run=x=>vm.runInContext(x,ctx)
 for(const [,file] of fs.readFileSync('web/index.html','utf8').matchAll(/<script src="(.*?\.js)"/g))run(fs.readFileSync('web/'+file,'utf8'))
+run('render()')
 assert(!run('navHome()').includes('<iframe'))
-assert(run('banner()').includes('Rifiuta'))
+assert(run('banner()').includes('Solo necessari'))
 run('choose({maps:true,media:false,stats:false})');assert(run('navHome()').includes('<iframe'))
 run('chooseAll(false)');assert(!run('navHome()').includes('<iframe'))
 assert.equal(run('banner()'),'')
@@ -115,3 +122,49 @@ for(const sample of ['booking','confirmed','cancel','birthday','family','anni','
   assert.equal(run('nodes6.sendTest.disabled'),true)
 }
 console.log('PASS 13 message scenarios, send disabled by default')
+
+for(const language of ['it','de','es','en','fr']){
+ run('render("'+language+'")')
+ for(const fn of ['navHome','menuBoard','newspaper8','directions','loginBox']){
+  assert.doesNotMatch(run(fn+'()'),/undefined|NaN/,language+' '+fn)
+ }
+ assert.doesNotMatch(run('quotePanel()'),/<blockquote[^>]*><a /)
+ assert.match(run('quotePanel()'),/<cite><a [^>]*href="https:/)
+ assert.match(run('embedMap()'),/rione.svg/)
+ assert.match(run('match8({name:"Tempura di gamberi"}).name'),/Falanghina/)
+ assert.ok(run('tableWine8().includes(T.forAll8)'))
+}
+assert.equal(run('taxi8(7887.1,false)'),13.35)
+assert.equal(run('taxi8(7887.1,true)'),16.85)
+console.log('PASS five languages, permanent map fallback, review links, wine and fare estimates')
+
+assert.equal(run('festival9(new Date(2027,2,28,12))[0]'),'Buona Pasqua')
+assert.equal(run('festival9(new Date(2027,2,29,12))[0]'),'Pasquetta')
+assert.equal(run('festival9(new Date(2028,0,6,12))[1]'),'sock')
+assert.equal(run('festival9(new Date(2026,11,25,12))[1]'),'pine')
+assert.equal(run('festival9(new Date(2027,8,19,12))[0]'),'San Gennaro · Napoli')
+assert.equal(run('festival9(new Date(2027,9,10,12))'),undefined)
+assert.match(run('scores9()'),/Tripadvisor/)
+run('state4.board={items:[],wines:[{id:"b",available:true,type:"bianco",tags:"miso",name:"Fiano"},{id:"r",available:true,type:"rosso",tags:"",name:"Taurasi"}]}')
+assert.equal(run('interpret9("Ramen 18 € → Fiano").entries[0].wine'),'b')
+assert.equal(run('interpret9("Provola furai\\n12 €").entries[0].price'),'12')
+assert.equal(run('match8({name:"Ramen miso"}).name'),'Fiano')
+assert.equal(run('match8({name:"Ramen miso",wine:"r"}).name'),'Taurasi')
+assert.equal(run('state4.board.wines[1].available=false;match8({name:"Ramen miso",wine:"r"}).name'),'Fiano')
+console.log('PASS seasonal dates, official ratings, split-line menu parsing, cellar suggestions and overrides')
+
+assert.equal(run("fromFeed9([{text:{it:'#gariweb #offerta 06/01/2027 Ramen'}}],'2027-01-05').text"),'Ramen')
+assert.equal(run("fromFeed9([{text:{it:'#evento 06/01/2027 Ramen'}}],'2027-01-07')"),undefined)
+console.log('PASS expiring social offers and event highlight')
+
+run('state4.board={items:[{name:"Furai",price:"12",active:false}]}')
+assert.equal(run('autoRows10({draft:"Furai 12",complete:true})[0].name'),'Furai')
+for(const draft of ['Furai 14','Furai 12;Furai 12','Furai 12;controlla','Nuovo 21','Furai 0']){
+ ctx.draft10=draft
+ assert(!run('autoRows10({draft:draft10,complete:true})'))
+}
+assert.equal(run('autoRows10({draft:"Gamberi € 20",complete:true,confident:true})[0].name'),'Gamberi')
+assert(!run('autoRows10({draft:"Gamberi € 20",complete:false,confident:true})'))
+assert(!run('quotePanel()').match(/<blockquote[^>]*>[^<]*<a/))
+assert(run('quotePanel()').match(/<cite><a [^>]+>[^<]*\d{4}/))
+console.log('PASS photo publishing and review gates for known, changed, new, duplicate, incomplete and ambiguous rows')

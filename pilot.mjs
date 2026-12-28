@@ -1,9 +1,16 @@
+import {securitySignals,traffic,report,prune10} from './insights.mjs'
+import {ready10,stop10} from './alerts.mjs'
+import {dishReturns} from './returning.mjs'
+import {readBoard} from './assist.mjs'
+import {room} from './room.mjs'
 import {account,auth,providers,purge,limit,visitor,displayName} from './account.mjs'
 import {refresh,translate} from './feeds.mjs'
 import {trial} from './trial.mjs'
+import {contact} from './contacts.mjs'
+import {route8} from './travel.mjs'
 import {sala} from './sala.mjs'
 import app,{plan,bookingText} from './dist/server/index.js'
-import {deliver} from './channels.mjs'
+import {deliver,missingWA,messageLimit} from './channels.mjs'
 const scope='gari-pilot'
 const rome=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})
 async function record(env,dedupe,template,vars){
@@ -42,13 +49,33 @@ export async function schedule(env,today=rome()){
 const deny=(status=403)=>Response.json({error:'access'},{status,headers:{'cache-control':'no-store'}})
 async function handle(req,env,ctx){
  const url=new URL(req.url),path=url.pathname,headers=new Headers(req.headers)
- const post=req.method==='POST'
+ const post=req.method==='POST',live=env.GARI_MODE==='live'
+ if(live&&(!validLive(env)||url.origin!==env.PUBLIC_URL))return deny(503)
+ if(live&&(path.startsWith('/api/')||path.startsWith('/auth/')||path.startsWith('/trial/')||path.startsWith('/hooks/'))&&!await liveDB(env))return deny(503)
+ if(path==='/hooks/whatsapp'&&post&&live)return stop10(req,env)
  if(!post&&!['GET','HEAD'].includes(req.method))return deny(405)
+ if(path==='/api/photo'&&post){
+  if(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||!(await account(req,env))?.staff)return deny()
+  return readBoard(req,env)
+ }
  if(post&&(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||headers.get('content-type')!=='application/json'))return deny()
  if(post&&Number(headers.get('content-length'))>10000)return deny(413)
  if(path.startsWith('/auth/'))return auth(req,env,url)
  // Serve the menu, artwork, and scripts even when identity services are offline.
  if(!path.startsWith('/api/')&&!path.startsWith('/trial/'))return app.fetch(req,{})
+ if(path==='/api/map'&&!post){
+  if(!env.GOOGLE_STATIC_MAP_KEY||!await limit(req,env,'mapimage',5))return deny(404)
+  const url=new URL('https://maps.googleapis.com/maps/api/staticmap')
+  url.search=new URLSearchParams({markers:'color:red|label:G|40.8627828,14.216701',size:'640x440',zoom:'16',key:env.GOOGLE_STATIC_MAP_KEY})
+  const remote=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5500)})
+  const type=remote.headers.get('content-type')||''
+  if(!remote.ok||!/^image\/(png|jpeg|gif)/.test(type))return deny(502)
+  return new Response(remote.body,{headers:{'content-type':type,'cache-control':'no-store'}})
+ }
+ if(path==='/api/room'&&!post){
+  const [b]=await env.DB.batch([env.DB.prepare("SELECT settings FROM gari_guests WHERE scope=? AND guest='sala'").bind(scope)])
+  return Response.json({room:await room(env.DB,rome()),closed:JSON.parse(b.results[0]?.settings||'{}').closed||[]},{headers:{'cache-control':'no-store'}})
+ }
  const identity=await account(req,env)
  const user=identity?.staff?'staff':'guest'
  let body,cmd
@@ -58,16 +85,38 @@ async function handle(req,env,ctx){
   try{cmd=JSON.parse(body)}catch{return deny(400)}
   if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))return deny(400)
  }
- if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd):deny()
+ if(path==='/api/insights')return !post&&identity?.staff?report(env,url):deny()
+ if(path==='/api/traffic')return post&&!identity?.staff?traffic(req,env,cmd):deny()
+ if(path==='/api/route'&&post)return route8(req,env,cmd)
+ if(path==='/api/past'&&post){
+  if(!identity?.staff||!Number.isInteger(cmd.version))return deny()
+  const [r]=await env.DB.batch([env.DB.prepare('SELECT snapshot FROM menu_history9 WHERE version=?').bind(cmd.version)])
+  if(!r.results.length)return deny(404)
+  return Response.json(JSON.parse(r.results[0].snapshot).items.filter(d=>d.active),{headers:{'cache-control':'no-store'}})
+ }
+ if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd,{
+   live,broadcast:ready10(env),owner:!!identity.owner,methods:providers(env),
+   ai:!!(env.AI||env.VISION_API_KEY),cap:messageLimit(env),missing:missingWA(env)
+ }):deny()
  if(path.startsWith('/trial/')){
   if(path==='/trial/stats'&&post&&!await limit(req,env,'stats',25))return deny(429)
-  return trial(req,env,user,url,cmd)
+  return trial(req,live?{...env,ALLOW_LAB:'NO'}:env,user,url,cmd)
  }
  if(path!=='/api/guest')return deny(404)
  headers.delete('authorization')
  headers.delete('cookie')
  headers.set('oai-authenticated-user-id',scope)
- let who=identity
+ let who=identity,details,byStaff=false
+ if(post&&user==='staff'&&cmd.op==='phoneBooking'){
+  const name=displayName(cmd.name)
+  if(!name)return deny(400)
+  try{details=contact(req,null,cmd)}catch{return deny(400)}
+  byStaff=true
+  who=await visitor(env,name,true)
+  cmd={op:'visit',channel:'phone',status:'pending',day:cmd.day,slot:cmd.slot,party:cmd.party}
+  body=JSON.stringify(cmd)
+  url.searchParams.set('demo','Marco')
+ }
  if(user==='guest'){
   url.searchParams.set('demo','Marco')
   if(post){
@@ -78,6 +127,10 @@ async function handle(req,env,ctx){
    if(!['visit','prefs','reset'].includes(cmd.op))return deny()
    if(!await limit(req,env,cmd.op,cmd.op==='visit'?12:45))return deny(429)
    if(cmd.op==='visit'&&!['waiting','pending','cancelled'].includes(cmd.status))return deny()
+   if(cmd.op==='visit'&&cmd.status!=='cancelled'){
+    try{details=contact(req,who,cmd)}catch{return deny(400)}
+    details.network=await securitySignals(req,env,cmd)
+   }
    if(!who){
     const name=displayName(cmd.name)
     if(cmd.op!=='visit'||!name||cmd.status==='cancelled'||!/^\d{4}-\d{2}-\d{2}$/.test(cmd.day))return deny(401)
@@ -91,12 +144,22 @@ async function handle(req,env,ctx){
   await translate([entry],env,[])
   body=JSON.stringify(cmd)
  }
+ if(live&&user==='staff'&&!byStaff&&post&&cmd.op!=='board')return deny()
+ if(live&&cmd?.op==='visit'&&cmd.status!=='cancelled'){
+  const now=new Date(),time=now.toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'})
+  if(cmd.day<rome()||cmd.day>new Date(Date.parse(rome())+90*86400000).toISOString().slice(0,10)||
+     new Date(cmd.day).getUTCDay()<2||cmd.day===rome()&&cmd.slot<=time)return deny(400)
+  const limits=(await room(env.DB,rome())).limits
+  if(!(limits[cmd.day]||limits['*'])?.total)return deny(409)
+ }
  const input=new Request(url,{method:req.method,headers,body})
- const response=await app.fetch(input,{DB:env.DB,PILOT_ROLE:user,
-  ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',
+ const response=await app.fetch(input,{DB:env.DB,LIVE:live,PRIVACY:live?env.PRIVACY_URL:null,BROADCAST:ready10(env),PILOT_ROLE:user,
+  VISITOR_OPS:who?.ops,ROOM:await room(env.DB,rome()),STATIC_MAP:!!env.GOOGLE_STATIC_MAP_KEY,ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',CONTACT:details,VERIFIED:{phone:who?.phone||'',email:who?.email||''},
   PUBLIC_VIEW:!who,PROVIDERS:user==='guest'?providers(env):[]})
+ if(response.ok&&cmd?.op==='board'&&(live||env.ALLOW_DISH_TEST==='YES'))ctx.waitUntil(dishReturns(env))
+ if(byStaff)return response.ok?Response.json({ok:true}):response
  if(who?.cookie&&response.ok)response.headers.set('Set-Cookie',who.cookie)
- if(response.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'&&user==='staff'){
+ if(!live&&response.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'&&user==='staff'){
   const data=await response.clone().json()
   ctx.waitUntil(notify(env,data,url.searchParams.get('demo')||'Marco',cmd))
  }
@@ -107,7 +170,8 @@ export default {
   let r
   try{r=await handle(req,env,ctx)}catch{return deny(503)}
   const response=new Response(req.method==='HEAD'?null:r.body,r)
-  response.headers.set('x-robots-tag','noindex, nofollow')
+  if(env.GARI_MODE==='live'&&r.ok&&new URL(req.url).pathname==='/')response.headers.delete('x-robots-tag')
+  else response.headers.set('x-robots-tag','noindex, nofollow')
   response.headers.set('x-frame-options','DENY')
   response.headers.set('x-content-type-options','nosniff')
   response.headers.set('referrer-policy','no-referrer')
@@ -115,5 +179,17 @@ export default {
   return response
  },
  async scheduled(event,env,ctx){
- ctx.waitUntil(Promise.all([purge(env),refresh(env),...(event.cron==='0 9 * * *'?[schedule(env)]:[])]))}
+ if(env.GARI_MODE==='live'&&(!validLive(env)||!await liveDB(env)))return
+ if(event.cron==='*/5 * * * *'){ctx.waitUntil(dishReturns(env));return}
+ ctx.waitUntil(Promise.all([purge(env),prune10(env),refresh(env),dishReturns(env),...(env.GARI_MODE!=='live'&&event.cron==='0 9 * * *'?[schedule(env)]:[])]))}
+}
+
+function validLive(env){
+ try{
+  return env.STAFF_KEY?.trim().length>=10&&env.ABUSE_KEY?.length>=32&&env.PUBLIC_URL===new URL(env.PUBLIC_URL).origin&&env.PUBLIC_URL.startsWith('https://')&&new URL(env.PRIVACY_URL).protocol==='https:'
+ }catch{return false}
+}
+async function liveDB(env){
+ const [check]=await env.DB.batch([env.DB.prepare('SELECT live FROM origin10 WHERE slot=?').bind(1)])
+ return check.results[0]?.live===1
 }

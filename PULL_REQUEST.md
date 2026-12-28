@@ -1,16 +1,20 @@
 ## Summary
 
-Remove the browser password challenge. Serve the restaurant directly and sign in through Accedi / Registrati. Google and Facebook use local logos and configured Supabase providers. Guest profiles also work with a personal code. Anonymous test requests use separate sessions.
+Move La sala di Nello from a modal to a responsive page. Keep the public trial available, and provide a separate manual deployment for the restaurant.
 
-Nello signs in through the staff form using the existing Worker secret. The Italian dashboard provides a calendar, booking decisions, attendance, charts, guest search, account suspension and access to the Lavagna.
+- Make the dish alert button legible, add visible logout, and link only review source and date in the carousel.
+- Simplify phone requests, preserve the dashboard when closing editors, and switch each dish between active and archived states.
+- Publish clear menu photos, send uncertain rows for review, and add verified, opt-in WhatsApp alerts with per-return deduplication, a hard cap, and signed STOP handling.
+- Compare booking history, contacts, and short-lived network patterns for staff review. Show consent-based, interactive traffic charts.
+- Add a live Worker configuration and isolated D1 setup with launch and rollback instructions in GO-LIVE.md.
 
 ## Verification
 
-- Run npm test on Node 24.
-- Check the homepage in a fresh browser without credentials. Submit a trial request and ensure another browser cannot read it.
-- Sign in as Nello, confirm the request, check the charts, suspend and reactivate a test profile, then log out.
-- Run the existing deploy workflow on the merged main. The new tables are additive and the Worker URL stays the same.
+- Run `npm test` with Node 24. The provider flows use mocks.
+- Check the public pages, both logouts, phone bookings, cellar, menu, and statistics on mobile and desktop.
+- Run Wrangler migrations locally and dry-run both Worker configurations.
+- Before launch, verify real provider access, consent, handset delivery, restaurant data, and a backup restore.
 
-## Limits
+## Rollout
 
-Trial bookings only. No live seat inventory or unverified messages to guests. Enable external identity providers separately and test redirects before use. Keep the staff secret in Cloudflare. No changes to the GitHub workflows.
+Merge to main and use the existing preview workflow first. Production requires a separate manual run, a fresh database, and new runtime secrets. The preview is still a trial. See GO-LIVE.md.
