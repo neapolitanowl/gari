@@ -84,7 +84,7 @@ function setConsent(k,v){updatePreferences({...prefs(),[k]:v},k==='offers'&&v)}
 function eraseDate(i){updatePreferences({...prefs(),dates:prefs().dates.filter((e,j)=>i!==j)})}
 async function record4(r,status,done){
  if(busy4)return;busy4=true
- let ok=await sync4({op:'visit',eventId:location.hash.startsWith('#evento/')?location.hash.slice(8):undefined,name:r.name,phone:r.phone,email:r.email,context:r.context,lang,day:r.day,slot:r.time||r.slot,party:r.n||r.party,channel:r.channel||'web',status})
+ let ok=await sync4({op:'visit',dining:r.dining,eventId:location.hash.startsWith('#evento/')?location.hash.slice(8):undefined,name:r.name,phone:r.phone,email:r.email,context:r.context,lang,day:r.day,slot:r.time||r.slot,party:r.n||r.party,channel:r.channel||'web',status})
  busy4=false;if(ok)done();else show(T.profile,`<p>${T.nosave}</p>`)
 }
 async function clear4(){if(await sync4({op:'reset'})){alerts={};memories=[];onMenu=false;day=time='';render()}profile()}

@@ -64,8 +64,8 @@ function publicConfirmation(){
  <fieldset class="contacts8"><legend>${T.contact8}</legend>
  <label>${T.phone6}<input class="field4" name="phone" type="tel" maxlength="28" autocomplete="tel" placeholder="+39 …" value="${escapeText(state4.verified?.phone?.replace(/^\+?/,'+'))}"></label>
  <label>Email<input class="field4" name="email" type="email" maxlength="180" autocomplete="email" value="${escapeText(state4.verified?.email)}"></label>
- <p class="muted">${T.record8} ${networkNotice10()}</p><div role="alert"></div></fieldset>
- <p>${T.demo}</p><button class="btn">${T.send7}</button></form>${button(T.back,'calendar()','txt')}`)
+ <p class="muted">${T.record8} <a href="#" class="txt" onclick="event.preventDefault();this.parentNode.nextElementSibling.hidden=false">Privacy</a></p><p class="muted" hidden>${networkNotice10()}</p><div role="alert"></div></fieldset>
+ ${diningForm12(prefs().dining)}<p>${T.demo}</p><button class="btn">${T.send7}</button></form>${button(T.back,'calendar()','txt')}`)
 }
 function request7(f){
  if(busy4||!day||!time||shut(parse(day))||elapsed(parse(day),time))return calendar()
@@ -75,6 +75,8 @@ function request7(f){
  if((!phone&&!email)||(phone&&!/^\+?[\d ().-]+$/.test(phone))||(phone&&phone.replace(/\D/g,'').length<8)){
   f.querySelector('[role=alert]').textContent=T.contact8;return
  }
- const r={day,time,n,status,phone,email,context:context8(),name:f.elements.nickname?.value.trim()}
+ const dining=readDining12(f)
+ if(dining===false)return
+ const r={day,time,n,status,phone,email,dining,context:context8(),name:f.elements.nickname?.value.trim()}
  record4(r,status,()=>{render();statsEvent('booking');result(r)})
 }

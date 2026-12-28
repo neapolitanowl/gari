@@ -1,10 +1,12 @@
 # Gari | Deploy the dashboard and test it
 
+**Current release** · [Tavoli, ospiti e pubblicazione](TAVOLI.md)
+
 **Start here for event menus, alerts, and the updated dashboard** · [SERATE.md](SERATE.md)
 
 **Release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
 
-This release applies to neapolitanowl/gari main after PR #6 (33f6e3855f64). The following steps cover the existing public preview. Use fictional bookings.
+This release applies to neapolitanowl/gari main after PR #7 (dd848f2df1d1). The following steps cover the existing public preview. Use fictional bookings.
 
 ## 1. Push and deploy
 
@@ -13,14 +15,14 @@ Use the patch **or** the full ZIP. With the patch in Downloads, run these comman
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/serate
-git apply --check ~/Downloads/Gari-serate.patch
-git apply --index ~/Downloads/Gari-serate.patch
+git switch -c feat/tavoli
+git apply --check ~/Downloads/Gari-tavoli.patch
+git apply --index ~/Downloads/Gari-tavoli.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: publish event menus and simplify the Gari staff dashboard"
-git push -u origin feat/serate
-gh pr create --base main --title "Gari | Event menus, WhatsApp alerts, guest checks, and interactive reports" --body-file PULL_REQUEST.md
+git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
+git push -u origin feat/tavoli
+gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
 ~~~
 
 If a check fails, stop before committing. For the ZIP, copy the contents of gari/ including dotfiles into the feature branch. Replace both git apply commands with `git add -A`. The last command requires GitHub CLI. You can also open the pull request in GitHub using the same title and PULL_REQUEST.md.
@@ -110,7 +112,7 @@ A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=Y
 
 ## 6. Operations, data and portability
 
-- **Calendar.** Set tables and seats per table in Calendario. Save a default and date overrides. One service per evening. A party of five consumes two four-seat units. Pending and waitlist entries reserve nothing. The server checks capacity again at confirmation. A date override can reduce capacity only if existing confirmed parties still fit. This model cannot allocate irregular tables, seating zones or overlapping turns. Before configuration the trial accepts requests without an accurate availability display.
+- **Calendar.** Set tables and seats per table in Calendario. Save a default and date overrides. Two-hour sittings starting every 30 minutes. A party of five consumes two four-seat units. Pending and waitlist entries reserve nothing. The server checks capacity again at confirmation. A date override can reduce capacity only if existing confirmed parties still fit. This model cannot allocate irregular tables or seating zones. Before configuration the trial accepts requests without an accurate availability display.
 - **Cantina.** Add a bottle, type, optional price and comma-separated pairing terms. Available bottles are ranked by ingredient terms and style. Manual overrides have priority. Once a cellar is populated unavailable bottles are excluded. The historical tasting menu is an example with its original text. Hide it to use the working menu only.
 - **Import.** In Foto della lavagna the photo checkbox is on by default. Only matching dishes with unchanged prices or high-confidence new rows with euro signs can publish automatically. Changed prices, incomplete readings and social posts require review. Untick for a draft. Test the existing AI binding on real handwriting before enabling live alerts. VISION_API_KEY optionally enables word confidence.
 - **Social.** See PROVIDERS.md for IG_ID, IG_TOKEN, FB_PAGE_ID, FB_TOKEN and GRAPH_VERSION. Set `SOCIAL_MODE=tag` for explicit #gariweb posts only. Posts sync hourly at minute 17 UTC. A caption like `#gariweb #offerta 06/01/2027 Cena della Befana` creates a home highlight through that date in Rome. Use #evento for events or #nosito to exclude a post. A manual offer overrides an automatic highlight. For prices use **Foto della lavagna → Usa il testo** or **Leggi la foto**. Format one dish per line, e.g. `Provola furai € 12 → Fiano`. Match the saved wine name. Check before publishing. Repeating a normalised name reuses its ID. A substantially different spelling needs manual editing. The dashboard lists recent revisions for reuse.
@@ -128,4 +130,4 @@ A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=Y
 
 ## Pilot limits
 
-Booking records stay in D1 until cleared by the operator. No raw IP or device fingerprint is saved by this app. Submitting a web booking automatically provides broad location, browser, OS, viewport size, referral category, and a keyed network match for up to 24 hours, independently of optional analytics. Treat these as context only. Don’t use this pilot with live diners until capacity, reconfirmation, privacy notices, retention and deletion, access controls, consent and messaging opt-outs have been operationally reviewed. Existing accounts cannot retroactively supply missing contacts.
+Booking records stay in D1 until cleared by the operator. Staff can see the submitted web request’s Cloudflare IP for 24 hours. Hourly cleanup removes expired data. Submitting a web booking automatically provides broad location, browser, OS, viewport size, referral category, and a keyed network match for up to 24 hours, independently of optional analytics. Treat these as context only. Don’t use this pilot with live diners until capacity, reconfirmation, privacy notices, retention and deletion, access controls, consent and messaging opt-outs have been operationally reviewed. Existing accounts cannot retroactively supply missing contacts.

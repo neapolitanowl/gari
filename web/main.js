@@ -25,10 +25,10 @@ function show(title,body,ownerMode=false){
  dlg.scrollTop=0
 }
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})
-const shut=d=>closed.has(key(d))||(state4.live?(d.getDay()<2||key(d)>plus7(key(today),90)||!state4.staff&&!free9(key(d),state4.room)?.total):(d.getDay()<2&&!newest()?.open?.includes(key(d))))
+const shut=d=>d.getDay()<2||closed.has(key(d))||!!(state4.live&&(key(d)>plus7(key(today),90)||!state4.staff&&!free9(key(d),state4.room)?.total))
 function elapsed(d,s){return key(d)===key(today)&&s<=new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'})}
 function full(d,s){
- const capacity=free9(key(d),state4.room)
+ const capacity=free9(key(d),state4.room,s)
  return !!capacity&&capacity.free<Math.ceil(n/capacity.seats)
 }
 function changeMonth(i){cursor=new Date(cursor.getFullYear(),cursor.getMonth()+i,1,12);day='';time='';calendar()}
@@ -51,15 +51,15 @@ function calendar(keep=false){
  let grid=Array.from({length:7},(_,i)=>`<span>${dt(new Date(2026,11,7+i),{weekday:'short'})}</span>`).join('')+'<i></i>'.repeat(offset)
  for(let i=1;i<=days;i++){
  const d=new Date(y,m,i,12),k=key(d),off=shut(d)||d<today||elapsed(d,slots[5]),all=slots.every(s=>elapsed(d,s)||full(d,s))
- grid+=`<button class="day ${all?'full':''} ${day===k?'sel':''}" ${off?'disabled':''} aria-label="${pretty(k)} ${off?T.closed:all?T.wait:T.open}" aria-pressed="${day===k}" onclick="day='${k}';time='';calendar(true)">${i}</button>`
+ grid+=`<button class="day ${all?'full':''} ${day===k?'sel':''}" ${off?'disabled':''} aria-label="${pretty(k)} ${off?T.closed:all?unavailable12():T.open}" aria-pressed="${day===k}" onclick="day='${k}';time='';calendar(true)">${i}</button>`
  }
  const first=y===today.getFullYear()&&m===today.getMonth()
  show(T.table,`<div class="bar"><b>${T.guests}</b><div class="flex"><button class="circle" aria-label="−1" ${n<=1?'disabled':''} onclick="n--;time='';calendar(true)">−</button><b>${n}</b><button class="circle" aria-label="+1" ${n>=8?'disabled':''} onclick="n++;time='';calendar(true)">+</button></div></div>
  <div class="bar line" style="margin-top:12px;padding:8px 0"><button class="circle" ${first?'disabled':''} aria-label="−1 m" onclick="changeMonth(-1)">‹</button><b>${fmt(dt(cursor,{month:'long',year:'numeric'}))}</b><button class="circle" aria-label="+1 m" onclick="changeMonth(1)">›</button></div>
- <div class="grid">${grid}</div><div class="legend"><span class="ok">● ${T.open}</span><span style="color:var(--red)">● ${T.wait}</span><s>${T.closed}</s></div>
+ <div class="grid">${grid}</div><div class="legend"><span class="ok">● ${T.open}</span><span style="color:var(--red)">● ${unavailable12()}</span><s>${T.closed}</s></div>
  <h3>${day?pretty(day):T.pick}</h3>
- ${day?`<div class="times">${slots.filter(s=>!elapsed(parse(day),s)).map(s=>{let w=full(parse(day),s);return button(s+'<span>'+(w?T.wait:T.open)+'</span>',"time='"+s+"';calendar(true)",'time '+(w?'full ':'')+(s===time?'sel':''))}).join('')}</div>`:''}
- ${time?button((full(parse(day),time)?T.wait:T.next)+' · '+time,"confirmView()"):''}<p class="muted">${T.demo} · Europe/Rome</p>`)
+ ${day?`<div class="times">${slots.filter(s=>!elapsed(parse(day),s)).map(time12).join('')}</div>`:''}
+ ${time&&!full(parse(day),time)?button(T.next+' · '+time,"confirmView()"):''}<p class="muted">${T.demo} · Europe/Rome</p>`)
  dlg.scrollTop=pos;if(time)dlg.scrollTop=dlg.scrollHeight
 }
 const summary=r=>`<p><strong>${fmt(pretty(r.day))} · ${r.time}</strong><br>${T.guests} · ${r.n}</p>`
@@ -82,7 +82,7 @@ async function refreshOwner(){await sync4();owner()}
 function profile(){
  if(state4.pilot&&state4.staff)return goDesk10('day')
  if(!state4.signedIn&&!state4.staff)return show(T.login7,loginBox())
- show(T.profile,`${state4.signedIn?loginBox():''}${datesView()}<h3>${T.menu}</h3>${watchButton()}${selectedDishes()}<p>${state4.staff?button(T.reset,'clear4()','txt'):''}</p>`)
+ show(T.profile,`${state4.signedIn?loginBox():''}${profileDining12()}${datesView()}<h3>${T.menu}</h3>${watchButton()}${selectedDishes()}<p>${state4.staff?button(T.reset,'clear4()','txt'):''}</p>`)
 }
 function options(k,num){return '<option value="">—</option>'+Array.from({length:num},(_,i)=>`<option value="${i+1}" ${occasions[k]==i+1?'selected':''}>${num===12?dt(new Date(2028,i,1),{month:'short'}):i+1}</option>`).join('')}
 function owner(){

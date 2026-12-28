@@ -1,4 +1,4 @@
-import {updateCatalog,journal} from './catalog.mjs'
+import {updateCatalog,journal,allergenCodes,newBoard12} from './catalog.mjs'
 function bookingText(who,v,p){
  const match=p?.share&&p.dates.find(e=>e.type!=='return'&&e.date===v.day.slice(5))
  const kind=match?({birthday:'Compleanno',anni:'Anniversario',family:'Compleanno in famiglia',gf:'Compleanno della compagna',partner:'Compleanno del partner',friend:'Compleanno di un amico',other:'Onomastico',degree:'Laurea',wedding:'Matrimonio'}[match.type]||'Ricorrenza'):''
@@ -8,6 +8,14 @@ function bookingText(who,v,p){
 }
 const json=(d,status=200)=>Response.json(d,{status,headers:{'cache-control':'no-store'}})
 const isDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d
+function dining12(v){
+ if(!v)return null
+ const codes=allergenCodes(v.codes)
+ const note=typeof v.note==='string'?v.note.trim():''
+ if(!note&&!codes.length)return null
+ if(note.length>180||v.consent!==true)throw Error('consent')
+ return {codes,note,consent:true}
+}
 function clean(p,today){
  if(!p||!Array.isArray(p.dates)||p.dates.length>24) throw Error('data')
  const dates=p.dates.map(e=>{
@@ -16,6 +24,7 @@ function clean(p,today){
  return {type:e.type,date:e.date,label:typeof e.label==='string'?e.label.trim().slice(0,60):''}})
  const watches=[...new Set((p.watches||[]).filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,38}$/.test(x)))].slice(0,50)
  const out={dates,watches,dishAlerts:p.dishAlerts===true,share:p.share===true,offers:p.offers===true,greetings:p.greetings===true,regular:!!p.regular&&p.offers===true,lang:['it','en','fr','es','de'].includes(p.lang)?p.lang:'it'}
+ if(p.dining)out.dining=dining12(p.dining)
  return out
 }
 function plan(p,today,visits){
@@ -58,12 +67,13 @@ async function records(req,env){
  const bsql=(sql,...args)=>env.DB.prepare(sql).bind(uid,'sala',...args)
  const board=async()=>{
   const [r]=await env.DB.batch([bsql('SELECT settings FROM gari_guests WHERE scope=? AND guest=?')])
-  return r.results.length?JSON.parse(r.results[0].settings):env.LIVE?{version:0,closed:[],hideSample:true,items:[]}:{version:0,closed:[],items:[{id:'dish',name:'Ramen con gallo affumicato e gamberone',price:'24'},{id:'dish2',name:'Polpo affumicato e confettura di rose',price:''},{id:'tarallo',name:'Tarallalero',price:''},{id:'furai',name:'Mozzarella furai',price:''}]}
+  return r.results.length?JSON.parse(r.results[0].settings):newBoard12(env.LIVE)
  }
  const response=async()=>{
  const data=await board()
  if(!staff){
-  data.events=data.services?.events===false?[]:(data.events||[]).filter(e=>e.date>=today)
+  delete data.dismissed12
+  data.events=data.services?.events===false?[]:(data.events||[]).filter(e=>e.date>=today&&(!e.source12||data.services?.social!==false))
   if(data.services?.events===false)delete data.special
  }
  if(!staff&&data.wines){data.hasCellar=!!data.wines.length;data.wines=data.wines.filter(w=>w.available)}
@@ -110,7 +120,7 @@ async function records(req,env){
  data.editorial=[{kind:e.kind,who:e.who.slice(0,70),where:e.where.slice(0,50),title:Object.fromEntries(['it','en','de','es','fr'].map(k=>[k,(k==='it'?e.who:typeof e.title?.[k]==='string'?e.title[k]:'').slice(0,80)])),date:isDate(e.date)&&e.date<=today?e.date:today,text:t,url:e.url},...(data.editorial||[])].slice(0,12)
  }else if(a.action==='unpublish'&&Number.isInteger(a.index)){data.editorial?.splice(a.index,1)
  }else if(a.action==='sample'){data.hideSample=!data.hideSample}
- else if(['wine','edit','bulk','dish','special','service','event'].includes(a.action)){
+ else if(['wine','edit','bulk','dish','special','service','event','historic'].includes(a.action)){
   if(!updateCatalog(data,a,today))return json({},400)
  }else return json({},400)
  data.revision=crypto.randomUUID()
@@ -160,10 +170,16 @@ async function records(req,env){
   }
  }
  if(!isDate(day)||!['phone','web'].includes(channel)||!['visited','done','waiting','pending','cancelled','missed'].includes(status)||!Number.isInteger(party)||party<1||party>8||!/^2[0-2]:(00|30)$/.test(slot)||(['visited','missed'].includes(status)&&day>today))return json({},400)
+ if(env.ACCOUNT&&(env.CONTACT||status==='cancelled')){
+  let food
+  try{food=status==='cancelled'?null:dining12(a.dining)}catch{return json({},400)}
+  ops.push(food?env.DB.prepare('INSERT OR REPLACE INTO dining12 VALUES(?,?,?,?)').bind(env.ACCOUNT,day,Date.now(),JSON.stringify(food)):
+   env.DB.prepare('DELETE FROM dining12 WHERE account=? AND day=?').bind(env.ACCOUNT,day))
+ }
  if(env.VISITOR_OPS)ops.push(...env.VISITOR_OPS)
  if(env.CONTACT){
   const c=env.CONTACT
-  if(c.network)ops.push(env.DB.prepare('INSERT OR REPLACE INTO requests11 VALUES(?,?,?,?,?)')
+  if(c.network)ops.push(env.DB.prepare('INSERT OR REPLACE INTO guest_net12 VALUES(?,?,?,?,?)').bind(env.ACCOUNT,day,Date.now(),c.network.ip,c.network.city),env.DB.prepare('INSERT OR REPLACE INTO requests11 VALUES(?,?,?,?,?)')
    .bind(env.ACCOUNT,day,Date.now(),c.network.country,c.network.source),env.DB.prepare('INSERT OR REPLACE INTO signals10 VALUES(?,?,?,?,?,?,?)')
    .bind(env.ACCOUNT,day,Date.now(),c.network.net,c.network.client,c.network.region,c.network.screen))
   ops.push(env.DB.prepare(`INSERT OR REPLACE INTO contacts8

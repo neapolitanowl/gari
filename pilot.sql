@@ -75,3 +75,18 @@ CREATE TABLE IF NOT EXISTS requests11(account TEXT,day TEXT,stamp INTEGER, count
 CREATE INDEX IF NOT EXISTS req_time11 ON requests11(stamp);
 CREATE TABLE IF NOT EXISTS event_source11(scope TEXT, guest TEXT, day TEXT, event TEXT, title TEXT,
  PRIMARY KEY(scope,guest,day));
+
+-- One row for every half-hour occupied during a two-hour sitting.
+CREATE VIEW IF NOT EXISTS occupied12 AS
+ SELECT v.day,v.guest,v.party,
+  CAST(substr(v.slot,1,2) AS INTEGER)*60+CAST(substr(v.slot,4,2) AS INTEGER)+step AS minute
+ FROM gari_visits v CROSS JOIN (SELECT 0 step UNION ALL SELECT 30 UNION ALL SELECT 60 UNION ALL SELECT 90)
+ WHERE v.scope='gari-pilot' AND v.status IN ('done','visited');
+CREATE VIEW IF NOT EXISTS usage12 AS
+ SELECT v.day,v.minute,SUM(1+(v.party-1)/coalesce(r.seats,b.seats,4)) occupied
+ FROM occupied12 v LEFT JOIN room9 r ON v.day=r.day LEFT JOIN room9 b ON b.day='*'
+ GROUP BY v.day,v.minute;
+CREATE TABLE IF NOT EXISTS guest_net12(account TEXT,day TEXT,stamp INTEGER,ip TEXT,city TEXT,PRIMARY KEY(account,day));
+CREATE INDEX IF NOT EXISTS netexpiry12 ON guest_net12(stamp);
+CREATE TABLE IF NOT EXISTS dining12(account TEXT,day TEXT,stamp INTEGER,info TEXT,PRIMARY KEY(account,day));
+CREATE TABLE IF NOT EXISTS choices12(id TEXT PRIMARY KEY,visible INTEGER NOT NULL,stamp INTEGER NOT NULL);

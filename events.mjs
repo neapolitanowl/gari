@@ -21,6 +21,8 @@ export async function sendEvents(env){
     WHERE s.state='ready' AND s.stamp>=? AND NOT EXISTS(SELECT 1 FROM stop10 WHERE phone=s.phone)
     AND coalesce(json_extract(b.settings,'$.services.promos'),1)=1
     AND coalesce(json_extract(b.settings,'$.services.events'),1)=1
+    AND (json_extract(e.value,'$.source12') IS NULL OR coalesce(json_extract(b.settings,'$.services.social'),1)=1)
+    AND NOT EXISTS(SELECT 1 FROM json_each(b.settings,'$.closed') c WHERE c.value=json_extract(e.value,'$.date'))
     AND json_extract(e.value,'$.id')=s.event AND json_extract(e.value,'$.date')>=?
     ORDER BY s.stamp LIMIT 1) RETURNING event,phone`,Date.now()-86400000,today),
     q("SELECT json_extract(settings,'$.events') AS events FROM gari_guests WHERE scope=? AND guest='sala'",'gari-pilot')])

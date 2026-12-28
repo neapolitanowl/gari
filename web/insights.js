@@ -37,13 +37,14 @@ function paint7(){
  <div class="layout10"><aside><h1>La sala di Nello</h1><nav aria-label="Sezioni della sala">${links}</nav>
  <label>Sezione<select onchange="goDesk10(this.value)">${sections10.map(([id,label])=>`<option value="${id}" ${id===section7?'selected':''}>${label}</option>`).join('')}</select></label></aside>
  <main><div class="bar"><div><small>${it7(sala7.today,{weekday:'long',day:'numeric',month:'long'})}${state4.live?'':' · Prova'}</small><h2>${section[1]}</h2></div>${button('Aggiorna','dashboard7()','mini7')}</div>
- ${['day','all'].includes(section7)?`<div class="metrics7">${metrics.map(([label,k])=>`<button onclick="byStatus10('${k}')" type="button"><strong>${k==='covers'?covers7(active.filter(v=>v.status==='done')):active.filter(v=>v.status===k).length}</strong>${label}</button>`).join('')}</div>`:''}
+ ${section7==='day'?`<div class="metrics7">${metrics.map(([label,k])=>`<button onclick="byStatus10('${k}')" type="button"><strong>${k==='covers'?covers7(active.filter(v=>v.status==='done')):active.filter(v=>v.status===k).length}</strong>${label}</button>`).join('')}</div>`:''}
  ${sala7.limited?'<p>Vista limitata a 2.000 profili recenti e 5.000 prenotazioni.</p>':''}
  ${alert7?`<div class="feedback10" role="status">${escapeText(alert7)}</div>`:''}
  ${flags.length&&['day','all','users'].includes(section7)?`<details class="flag10"><summary>Verifica consigliata · ${flags.length} richieste dalla stessa rete o da reti ricorrenti</summary><p>Più nomi in 24 ore. Wi-Fi condiviso e operatori mobili possono dare lo stesso risultato. Richiama prima di decidere.</p>${flags.slice(0,30).map(v=>`<button class="mini7" onclick="inspect10(${sala7.users.findIndex(u=>u.account===v.guest)})">${escapeText(sala7.users.find(u=>u.account===v.guest)?.name)} · ${v.day} · ${v.slot}</button>`).join('')}</details>`:''}
  ${['day','all'].includes(section7)?manual8():''}${section[2]()}</main></div></div>`
  alert7=''
  if(section7==='stats')loadReport10()
+ if(section7==='reviews')inbox12()
 }
 function inspect10(i){
  section7='users';paint7()
@@ -51,13 +52,10 @@ function inspect10(i){
  if(row){row.open=true;row.closest('.group11').open=true;row.scrollIntoView({block:'start'})}
 }
 function byStatus10(status){
+ status12=status==='covers'?'done':status;date12='';past12=false
  section7='all';paint7()
- const filter=document.querySelector('.filter10 select')
- filter.value=status==='covers'?'done':status
- byId('rows7').innerHTML=sala7.visits.filter(v=>v.day>=sala7.today&&v.status===filter.value).sort((a,b)=>a.day.localeCompare(b.day)).map(booking7).join('')||'<p>Nessuna prenotazione.</p>'
- filter.scrollIntoView({block:'center'})
+ document.querySelector('.filters12').scrollIntoView({block:'center'})
 }
-
 
 // Anonymous document visit. No tracking key survives a reload or a change of consent.
 let session10=null
@@ -125,7 +123,11 @@ async function loadReport10(){
 }
 
 function networkNotice10(){
- return L('Per individuare richieste ripetute, per 24 ore confrontiamo un codice di rete ricavato dall’IP, zona, browser, sistema, fascia di schermo e provenienza. La sala verifica i casi dubbi.','For 24 hours we compare an IP-derived network code, region, browser, system, screen size band and source for duplicate requests. Staff check possible matches.','Zur Prüfung mehrfacher Anfragen vergleichen wir 24 Stunden lang einen IP-basierten Netzwerkcode, Region, Browser, System, Bildschirmklasse und Herkunft. Das Team prüft Treffer.','Para detectar duplicados comparamos durante 24 horas un código de red basado en la IP, región, navegador, sistema, tamaño de pantalla y procedencia. El equipo revisa las coincidencias.','Pour repérer les doublons, nous comparons pendant 24 h un code dérivé de l’IP, la région, le navigateur, le système, la catégorie d’écran et la provenance. L’équipe vérifie les correspondances.')
+ return L('Per controllare richieste ripetute la sala vede per 24 ore indirizzo IP, zona approssimativa, browser, sistema operativo, fascia di schermo e provenienza. Una persona verifica i casi dubbi.',
+ 'For 24 hours staff can compare IP address, approximate area, browser, OS, screen size band and referral category to review repeated requests.',
+ 'Für 24 Stunden kann das Team IP-Adresse, Region, Browser, Betriebssystem, Bildschirmklasse und Herkunft vergleichen, um Mehrfachanfragen zu prüfen.',
+ 'Durante 24 horas el equipo puede comparar IP, zona aproximada, navegador, sistema, tamaño de pantalla y procedencia para revisar solicitudes repetidas.',
+ 'Pendant 24 h, l’équipe peut comparer IP, zone approximative, navigateur, système, catégorie d’écran et provenance pour vérifier les demandes répétées.')
 }
 function statsNotice10(){
  return L('Con il tuo consenso misuriamo visite, tempo sulla pagina, zona approssimativa, provenienza, lingua e tipo di dispositivo per 30 giorni.','With consent we measure visits, visible time, approximate region, source, language and device type for 30 days.','Mit Einwilligung messen wir Besuche, Sichtzeit, ungefähre Region, Herkunft, Sprache und Gerätetyp für 30 Tage.','Con permiso medimos visitas, tiempo visible, región aproximada, origen, idioma y tipo de dispositivo durante 30 días.','Avec accord, nous mesurons visites, temps visible, région approximative, provenance, langue et type d’appareil pendant 30 jours.')
@@ -135,7 +137,6 @@ function liveText10(){
  T.intro7=L('Puoi prenotare anche senza registrarti.','You can book without an account.','Du kannst auch ohne Konto reservieren.','Puedes reservar sin registrarte.','Réservez aussi sans compte.')
  T.send7=L('Invia richiesta','Request a table','Anfrage senden','Enviar solicitud','Envoyer la demande')
  T.waiting=T.waiting.split(' · ')[0]
- T.record8=T.record8.split('. ').slice(0,2).join('. ')+'.'
  T.shareHelp=T.shareHelp.split('. ')[0]+'.'
  T.saved=L('Preferenze salvate','Preferences saved','Auswahl gespeichert','Preferencias guardadas','Préférences enregistrées')
  if(!state4.broadcast)T.oldMenu=L('Salva i tuoi piatti preferiti.','Save your favourite dishes.','Speichere deine Lieblingsgerichte.','Guarda tus platos favoritos.','Enregistrez vos plats préférés.')

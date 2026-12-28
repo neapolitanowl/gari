@@ -9,7 +9,7 @@ const db=new DatabaseSync(':memory:')
 for(const f of fs.readdirSync('drizzle').filter(f=>f.endsWith('.sql')))db.exec(fs.readFileSync('drizzle/'+f,'utf8'))
 db.exec(fs.readFileSync('pilot.sql','utf8'))
 const DB={prepare:sql=>({bind:(...args)=>()=>({results:db.prepare(sql).all(...args)})}),batch:async ops=>ops.map(op=>op())}
-const env={DB,GUEST_KEY:'t'.repeat(50),STAFF_KEY:'s'.repeat(50),SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'fake',AUTH_METHODS:'google,facebook,phone,email'}
+const env={DB,PRESS_SITES:'off',GUEST_KEY:'t'.repeat(50),STAFF_KEY:'s'.repeat(50),SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'fake',AUTH_METHODS:'google,facebook,phone,email'}
 const origin='https://trial.invalid'
 let session='',staffCookie=''
 const visit=async(path,obj,staff=false,headers={})=>{

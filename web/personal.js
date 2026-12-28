@@ -58,9 +58,9 @@ function writeDate(k,i){
  if(dates.length>=24){byId('error4').textContent='24 / 24';return}
  updatePreferences({...p,dates:[...dates,{label,date,type}]})
 }
-function isSample(){return !!state4.board&&!state4.board.hideSample&&!state4.live}
+function isSample(){return !!state4.board&&!state4.board.hideSample&&!state4.live&&sampleIds12().length>0}
 function activeDishes(){return state4.board?.items?.filter(i=>i.active)||[]}
-function specialDish(i){return `<aside class="special"><small>${isSample()?T.extra:T.menu}</small><p>${htmlText(i.name)} · ${htmlText(i.price)} €</p>${htmlText(i.description||'')}${wine8(i)}</aside>`}
+function specialDish(i){return `<aside class="special"><small>${isSample()?T.extra:T.menu}</small><p>${htmlText(i.name)} · ${htmlText(i.price)} €</p>${htmlText(i.description||'')}${foodLabel12(i.allergens)}${wine8(i)}</aside>`}
 function watchButton(){return button(T.returnBtn,'pastDishes()','outline')}
 function pastDishes(){
  const items=state4.board?.items.filter(i=>!i.active)||[]

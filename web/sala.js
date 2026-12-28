@@ -32,14 +32,14 @@ function month7(){
  for(const v of sala7.visits)if(open7(v)||v.status==='visited')count[v.day]=(count[v.day]||0)+v.party
  const grid=Array.from({length:until},(_,i)=>{
   const d=plus7(key(first),i)
-  return `<button ${d===selected7?'aria-pressed="true"':'aria-pressed="false"'} onclick="selected7='${d}';paint7()" class="${shut(parse(d))?'shut7':''}">${i+1}<span>${count[d]||'·'}</span></button>`
+  return `<button ${d===selected7?'aria-pressed="true"':'aria-pressed="false"'} onclick="selected7='${d}';paint7()" class="${shut(parse(d))?'shut7':''}">${shut(parse(d))?'<s>'+(i+1)+'</s>':i+1}<span>${count[d]||'·'}</span></button>`
  }).join('')
  const bookings=sala7.visits.filter(v=>v.day===selected7)
  return `<div class="split7"><div><div class="bar">${button('‹','shift7(-1)','circle')}<b>${fmt(it7(selected7,{month:'long',year:'numeric'}))}</b>${button('›','shift7(1)','circle')}</div>
  <div class="month7">${['L','M','M','G','V','S','D'].map(day=>'<b>'+day+'</b>').join('')}${'<i></i>'.repeat((first.getDay()+6)%7)}${grid}</div>
  <p class="muted">Sotto la data trovi i coperti, inclusi quelli in attesa.</p>
  ${button('Oggi','selected7=sala7.today;paint7()','mini7')}</div><div><h3>${it7(selected7,{weekday:'long',day:'numeric',month:'long'})}</h3>
- ${shut(date)?'<p>Chiuso</p>':capacity9()}${bookings.map(booking7).join('')||'<p>Nessuna prenotazione per questa data.</p>'}</div></div>`
+ ${shut(date)?'<p>Chiuso</p>':''}${capacity9()}${bookings.map(booking7).join('')||'<p>Nessuna prenotazione per questa data.</p>'}</div></div>`
 }
 function shift7(n){
  const d=parse(selected7);d.setDate(1);d.setMonth(d.getMonth()+n);selected7=key(d);paint7()
@@ -48,11 +48,16 @@ function booking7(v){
  const i=sala7.visits.indexOf(v),person=sala7.users.find(p=>p.account===v.guest)
  const actions=({pending:['done','waiting','cancelled'],waiting:['done','cancelled'],done:v.day<=sala7.today?['visited','missed','cancelled']:['cancelled']})[v.status]||[]
  const words={done:'Conferma',waiting:'Metti in lista',cancelled:'Annulla',visited:'Presente',missed:'Assente'}
- return `<div class="booking7"><span class="status7 ${v.status}">${labels7[v.status]}</span>
- <b>${v.slot} · ${v.party} coperti</b><br>${it7(v.day,{dateStyle:'short'})} · ${v.channel==='web'?'Sito':'Telefono'}
- ${v.eventTitle?'<div><b>Dalla pagina evento · '+escapeText(v.eventTitle)+'</b></div>':''}
- <div>${escapeText(person.name)} ${person.blocked?'· Sospeso':''}</div>${contacts8(v,i)}
- <div class="toolbar7">${actions.map(a=>button(words[a],"transition7("+i+",'"+a+"')","mini7")).join('')}</div></div>`
+ const match=links12(person),diet=v.dining||person.dining
+ const who=sala7.users.indexOf(person)
+ return `<details class="booking7 row12"><summary>
+ <span class="stamp12">${v.slot}</span><b>${escapeText(person.name)} ${person.blocked?'· Sospeso':''}</b>
+ <span>${v.party} cop.</span><span class="status7 ${v.status}">${labels7[v.status]}</span><span class="arrow12">⌄</span>
+ ${diet||match.length||v.eventTitle?`<span class="tags12">${[diet?'<b>Allergie / esigenze</b>':'',match.length===1?'1 profilo collegato':match.length?match.length+' profili collegati':'',escapeText(v.eventTitle)].filter(Boolean).join(' · ')}</span>`:''}</summary>
+ <div class="rowbody12">${it7(v.day,{dateStyle:'long'})} · ${v.channel==='web'?'Sito':'Telefono'}
+ ${warning12(v.dining)}${person.dining&&JSON.stringify(person.dining)!==JSON.stringify(v.dining)?'<b>Dal profilo</b>'+warning12(person.dining):''}
+ ${contacts8(v,i)}${connection12(v)}${linked12(person)}
+ <div class="toolbar7">${actions.map(a=>button(words[a],"transition7("+i+",'"+a+"')","mini7")).join('')}${section7==='users'?'':button('Scheda ospite','inspect10('+who+')','mini7')}</div></div></details>`
 }
 function transition7(i,status){
  const v=sala7.visits[i]
@@ -60,33 +65,38 @@ function transition7(i,status){
  alert7='Prenotazione aggiornata.'
  dashboard7({action:'status',account:v.guest,day:v.day,slot:v.slot,party:v.party,before:v.status,status})
 }
+let status12='',date12='',past12=false
 function list7(){
- return `<label class="filter10">Stato della prenotazione<select class="field4" onchange="filter7(this.value)"><option value="">Tutte</option>${Object.entries(labels7).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
- <div id="rows7">${allRows7('')}</div>`
+ return `<div class="filters12"><label>Stato della prenotazione<select class="field4" onchange="status12=this.value;filter7()"><option value="">Tutti gli stati</option>${Object.entries(labels7).map(([k,l])=>`<option value="${k}" ${status12===k?'selected':''}>${l}</option>`).join('')}</select></label>
+ <label>Data della cena<input class="field4" type="date" value="${date12}" onchange="date12=this.value;filter7()"></label>
+ <div class="toolbar7">${button('Oggi',"date12=sala7.today;paint7()",'mini7')}${button('Prossime',"date12='';past12=false;paint7()",'mini7')}${button('Tutte',"date12=status12='';past12=true;paint7()",'mini7')}</div></div>
+ <div id="rows7">${allRows7(status12)}</div>`
 }
 function allRows7(status){
- const rows=sala7.visits.filter(v=>!status||v.status===status)
- const soon=rows.filter(v=>v.day>=sala7.today).sort((a,b)=>(a.day+a.slot).localeCompare(b.day+b.slot))
- return [...soon,...rows.filter(v=>v.day<sala7.today)].map(booking7).join('')||'<p>Nessuna prenotazione.</p>'
+ const rows=sala7.visits.filter(v=>(!status||v.status===status)&&(date12?v.day===date12:past12||v.day>=sala7.today))
+ const days=new Map()
+ for(const v of rows.sort((a,b)=>(a.day+a.slot).localeCompare(b.day+b.slot))){
+  if(!days.has(v.day))days.set(v.day,[])
+  days.get(v.day).push(v)
+ }
+ const sorted=[...days.keys()].sort((a,b)=>a<sala7.today?(b<sala7.today?b.localeCompare(a):1):b<sala7.today?-1:a.localeCompare(b))
+ return sorted.map(d=>{
+  const list=days.get(d)
+  return `<section class="daily12"><div class="bar"><h3>${it7(d,{dateStyle:'full'})}</h3><span>${list.length} pren. · ${covers7(list.filter(v=>['done','visited'].includes(v.status)))} coperti confermati</span></div>${list.map(booking7).join('')}</section>`
+ }).join('')||'<p>Nessuna prenotazione per questa selezione.</p>'
 }
-function filter7(status){byId('rows7').innerHTML=allRows7(status)}
+function filter7(){byId('rows7').innerHTML=allRows7(status12)}
 function openDay10(d){
  selected7=d
  goDesk10('day')
 }
-function chartStatus10(k){
- section7='all';paint7()
- document.querySelector('.filter10 select').value=k
- const rows=sala7.visits.filter(v=>v.day>=plus7(sala7.today,-29)&&v.day<=sala7.today&&v.status===k)
- byId('rows7').innerHTML='<p>Ultimi 30 giorni · '+labels7[k]+'</p>'+rows.map(booking7).join('')
- byId('rows7').scrollIntoView({block:'start'})
-}
+function chartStatus10(k){status12=k;date12='';past12=true;section7='all';paint7()}
 function bars7(items){
  const max=Math.max(1,...items.map(item=>item[1]))
  return items.map(([label,n,act])=>`<${act?'button onclick="'+act+'"':'div'} class="bar7"><span>${label}</span><div><i style="width:${n/max*100}%"></i></div><strong>${n}</strong></${act?'button':'div'}>`).join('')
 }
 function directory7(count){
- return `<label class="filter10">Cerca tra gli ospiti · ${count} account<input class="field4" type="search" placeholder="Nome, telefono o email" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
+ return `<label class="filter10">Cerca tra gli ospiti · ${count} account<input class="field4" type="search" placeholder="Nome, telefono, email o IP" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
  <div id="guests7">${guests7('')}</div>`
 }
 function guestCard11(u,i,open=false){
@@ -96,6 +106,9 @@ function guestCard11(u,i,open=false){
   const dates=(u.dates||[]).map(d=>d.date+' · '+typeLabel(d.type)).join(', ')
   const watches=(state4.board?.items||[]).filter(d=>u.watches?.includes(d.id)).map(d=>d.name).join(', ')
   return `<details id="guest11-${i}" ${open?"open":""}><summary>${e(u.name)} · ${source7[u.provider]||'Gari'} ${u.blocked?' · Sospeso':''}</summary>
+  ${warning12(u.dining)}${linked12(u)}
+  ${history.map(v=>warning12(v.dining)).join('')}
+  ${history.filter(v=>v.ip||v.region||v.browser).map(connection12).join('')||'<p class="muted">Nessun dato di rete recente. Disponibile per 24 ore dopo una richiesta online.</p>'}
   ${field('Email',u.email)}${field('Telefono',u.phone)}${field('Lingua',u.lang)}
   ${field(u.provider==='visitor'?'Scheda creata':'Iscrizione',u.joined&&new Date(u.joined).toLocaleDateString('it-IT'))}
   ${field('Ultimo accesso',u.provider!=='visitor'&&u.last_login&&new Date(u.last_login).toLocaleDateString('it-IT'))}

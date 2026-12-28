@@ -1,6 +1,6 @@
 words.push(...`about8|Chi siamo|Our story|Über uns|Quiénes somos|Qui sommes-nous
 contact8|Indica un telefono o un indirizzo email|Enter a phone number or email address|Telefonnummer oder E-Mail-Adresse angeben|Indica un teléfono o un correo electrónico|Indiquez un numéro ou une adresse e-mail
-record8|La sala conserva i recapiti con la richiesta e può confrontarli con le visite precedenti. Non serve un account. Per la prova usa dati fittizi.|The team saves these details with your request and can match them against past visits. No account needed. Use fictional details for this trial.|Das Team speichert deine Kontaktdaten mit der Anfrage und kann sie mit früheren Besuchen abgleichen. Kein Konto nötig. Bitte verwende Testdaten.|Guardamos tus datos de contacto con la solicitud para poder cotejarlos con visitas anteriores. No hace falta una cuenta. Usa datos ficticios en esta prueba.|L’équipe conserve vos coordonnées avec la demande et peut les rapprocher de vos visites précédentes. Aucun compte requis. Utilisez des données fictives pour cet essai.
+record8|La sala conserva i recapiti con la richiesta e può confrontarli con le visite precedenti. Non serve un account.|The team saves these details with your request and can match them against past visits. No account needed.|Das Team speichert deine Kontaktdaten mit der Anfrage und kann sie mit früheren Besuchen abgleichen. Kein Konto nötig.|Guardamos tus datos de contacto con la solicitud para poder cotejarlos con visitas anteriores. No hace falta una cuenta.|L’équipe conserve vos coordonnées avec la demande et peut les rapprocher de vos visites précédentes. Aucun compte requis.
 full8|Leggi la recensione completa|Read the full review|Ganze Bewertung lesen|Leer la reseña completa|Lire l’avis complet
 forAll8|Un vino per tutto il menù|One wine for the whole menu|Ein Wein fürs ganze Menü|Un vino para todo el menú|Un vin pour tout le menu
 checkWine8|Un consiglio per la tavola. Chiedi in sala quali bottiglie sono disponibili.|Ask the team which bottles are available tonight.|Frag uns, welche Flaschen heute da sind.|Pregúntanos qué botellas tenemos hoy.|Demandez-nous quelles bouteilles sont disponibles ce soir.
@@ -19,7 +19,7 @@ function newspaper8(){
  <div class="news8"><div class="lead8"><h1>${T.title8}</h1><p>${T.lead8}</p>
  <figure><img src="p41.jpg" alt="Nello Laezza"><figcaption>Nello Laezza · Gari, Napoli</figcaption></figure>
  <div class="column8"><p>${T.text8}</p><p>${T.second8}</p></div>
- <blockquote lang="nap">«Quanno ’o rifaje?»<cite>${T.nap8}</cite></blockquote><a href="#ritorni" class="btn">${T.returnBtn}</a></div>
+ ${story12()}<blockquote lang="nap">«Quanno ’o rifaje?»<cite>${T.nap8}</cite></blockquote><a href="#ritorni" class="btn">${T.returnBtn}</a></div>
  <aside><h2>${T.paper}</h2>${excerpts.map(([src,date,url,title,copy],i)=>`<div class="clipping8"><small>${src} · ${date}</small><h3>${ext(url,title+' ↗','')}</h3><p>${copy}</p></div>
  ${i===0?`<img class="print8" src="extra12.jpg" alt="Gari">`:''}`).join('')}</aside></div>
  <h2>${T.people}</h2><div class="quotes8">${reviews.slice(0,3).map(([line,who,where,url])=>`<blockquote>«${line}»<cite>${ext(url,who+' · '+where+' ↗')}</cite></blockquote>`).join('')}</div>

@@ -1,17 +1,18 @@
-## Summary
+## Changes
 
-- Split photo imports, event menus, reviews, closures, service switches, and site status into dedicated staff pages. Simplify mobile navigation and use the round Gari mark as the site icon.
-- Publish dated event menus with notes, a fixed price, dishes from the archive, or a photo transcription. Show the event on the homepage and tag requests from its page.
-- Send one WhatsApp notification per verified, opted-in number on first publication when enabled in production. Respect STOP, unsubscribe, blocking, and the shared message cap.
-- Group related contact records for staff review without changing logins. Capture short-lived booking context automatically and keep optional analytics separate.
-- Add daily stacked charts, a breakdown by status, and booking drill-downs.
+- Group bookings by dinner date with combined status and date filters, compact details, linked guest profiles, and time-limited web request information.
+- Calculate available tables across overlapping two-hour sittings, enforce capacity at confirmation, block regular and exceptional closures, and separate the calendar controls.
+- Make the historical preview menu manageable. Add kitchen-reviewed allergen labels, optional guest preferences, and booking-specific notes.
+- Import dated offers from authorised social feeds and moderate incoming coverage alongside existing selections.
+- Expand Chi siamo, give articles a torn-paper layout, improve route fallbacks, and offer a branded booking card via native sharing.
 
-## Test plan
+## Verification
 
-- Run `npm test` on Node 24. Apply the additive SQL and build both Worker configurations.
-- Check an event from photo draft to mobile booking, date breakdown, guest grouping, logout, closures, and service switches.
-- Verify a real handwritten board and one opted-in handset before enabling live messaging. See [SERATE.md](SERATE.md).
+- [ ] Run `npm test` on Node 24. Check pilot.sql on a disposable copy of the existing schema.
+- [ ] Confirm two bookings at 20.00 against four tables, fill the slot, and check availability again at 22.00.
+- [ ] Check mobile filters, closures, linked profiles, allergen edits, cancellations, and the 24-hour staff access limit.
+- [ ] Verify a real address, a mobile share, one test social post, and authorised review feeds in the pilot before switching on live services.
 
 ## Rollout
 
-Use the pilot workflow first. No new pilot secrets. The live Worker has a separate D1 database and an explicit event send flag. Keep sends off during rollout.
+Use the existing pilot workflow, which applies the new D1 objects before deploying. Keep live messaging off for the pilot. Review the privacy notice and data handling before accepting real bookings. See [TAVOLI.md](TAVOLI.md) for provider settings, acceptance checks, and rollback.

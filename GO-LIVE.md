@@ -1,21 +1,23 @@
 # Gari • Release and handover
 
+**Current release** · [Tavoli, ospiti e pubblicazione](TAVOLI.md)
+
 ## 1. Update the working preview first
 
-This release targets neapolitanowl/gari main after PR #6 (33f6e3855f64). Use Node 24. Keep the old branch intact if your local main has uncommitted work. Save the patch to Downloads. The ZIP is an alternative full tree including dotfiles. Use one method.
+This release targets neapolitanowl/gari main after PR #7 (dd848f2df1d1). Use Node 24. Keep the old branch intact if your local main has uncommitted work. Save the patch to Downloads. The ZIP is an alternative full tree including dotfiles. Use one method.
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/serate
-git apply --check ~/Downloads/Gari-serate.patch
-git apply --index ~/Downloads/Gari-serate.patch
+git switch -c feat/tavoli
+git apply --check ~/Downloads/Gari-tavoli.patch
+git apply --index ~/Downloads/Gari-tavoli.patch
 npm test
 git diff --cached --check
 git diff --cached --stat
-git commit -m "feat: publish event menus and simplify the Gari staff dashboard"
-git push -u origin feat/serate
-gh pr create --base main --title "Gari | Event menus, WhatsApp alerts, guest checks, and interactive reports" --body-file PULL_REQUEST.md
+git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
+git push -u origin feat/tavoli
+gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
 ~~~
 
 For the ZIP, copy the contents of gari/ into the clean feature branch, including .github, and replace the two git apply commands with `git add -A`. GitHub CLI is optional. If using a token for git push, it must allow workflow changes. Back up D1 privately before rollout. Keep all exports outside Git.
@@ -43,7 +45,7 @@ Use the included manual [Deploy Gari live](https://github.com/neapolitanowl/gari
 | VISION_API_KEY | Optional. Google Vision provides word confidence for automatic new dishes. Existing matching dishes can use the Workers AI binding. |
 | ALLOW_LAB, ALLOW_DISH_TEST, TEST_OPT_IN, ALLOW_SEND, ALLOW_DISH_SEND | Leave unset or NO until the relevant service has passed checks. Live blocks the trial message lab and demo scheduler. |
 
-4. Populate wines, prices, and dishes in the live dashboard. Set a Tuesday–Saturday date in Calendario, enter total tables and seats per table, and save for **Tutte le sere senza eccezioni**. Set exceptions as required. Until configured, dates are unavailable. One dinner service per evening, 1–8 people, half-hour slots 20.00–22.30, Europe/Rome, up to 90 days ahead. Verify these assumptions with Nello. Only confirmations consume capacity. A group of five needs two four-seat tables. There is no table-by-table plan, multiple seating turns, or Google Calendar synchronisation.
+4. Populate wines, prices, and dishes in the live dashboard. Set a Tuesday–Saturday date in Calendario, enter total tables and seats per table, and save for **Tutte le sere salvo eccezioni**. Set exceptions as required. Until configured, dates are unavailable. Two-hour sittings, 1–8 people, half-hour slots 20.00–22.30, Europe/Rome, up to 90 days ahead. Verify these assumptions with Nello. Only confirmations consume capacity. A group of five needs two four-seat tables. There is no table-by-table plan or Google Calendar synchronisation.
 5. For a custom domain later, bind the new host to the same Worker in Cloudflare, change PUBLIC_URL, update the Supabase site and allowed callback `<origin>/auth/callback`, OAuth provider settings as needed, and the Twilio webhook. Existing browser sessions are host-specific. No source edit is needed. For an account transfer, freeze edits, export the live D1 privately, restore it to a separate database, validate counts, update GitHub secrets, redeploy, reconfigure runtime secrets, test, then switch traffic. Keep the existing Supabase project where possible. New provider IDs require account migration and staff reauthorisation. Never copy pilot sessions or guests into the live service.
 
 ## 3. Start dish alerts with one consenting tester
@@ -58,7 +60,7 @@ The preview uses the existing test allow-list. Live dispatch only targets verifi
 
 ## 4. Privacy and acceptance
 
-- The staff dashboard compares contacts and past attendance. A three-name cluster from one network in 24 hours triggers a manual review. The app stores a keyed IP-derived value and a browser/OS family for matching. The response excludes the key and network digest. The app does not retain raw IP addresses, raw user agents, hardware fingerprints, or complete referring URLs. Cloud providers may have separate logs. The hourly cleanup removes expired signals. There is no automatic rejection.
+- The staff dashboard compares contacts and past attendance. A three-name cluster from one network in 24 hours triggers a manual review. The app stores a keyed IP-derived value and a browser/OS family for matching. The response excludes the key and network digest. Staff see the web booking IP and approximate city for 24 hours when available. Raw user agents and complete referring URLs are excluded. Cloud providers may have separate logs. The hourly cleanup removes expired signals. There is no automatic rejection.
 - Optional analytics use a random in-memory ID per load. Time measures page visibility, not attention. The report covers 1, 7, or 30 days with location, source, device, language, and entry breakdowns. Opting out stops collection. Submitting a web booking automatically provides broad context for the 24-hour duplicate check. The booking form explains it separately. Traffic records expire after 30 days with scheduled cleanup. Booking history, volunteered contacts, the older optional booking fields, alert suppression, and account data need a documented retention and deletion process. No historical backfill.
 - Before opening to diners, validate the notice, permissions for photos and reviews, data retention and deletion, staff access, signed opt-outs, and provider terms. Test a real device for each enabled login, verify the callback, close and reopen a date, run simultaneous booking confirmations at the capacity boundary, and check a restored backup. Test a real chalkboard photo with auto-publish off first. Only enable it once the results match the handwriting. Confirm that all required restaurant information is correct.
 - For incidents, turn off ALLOW_EVENT_SEND, ALLOW_DISH_SEND, and ALLOW_SEND first. Stop accepting new requests by taking the live Worker out of service if necessary. Roll back to a known-good live Worker version and preserve the live D1. Never point diners to the trial as a fallback for real bookings.

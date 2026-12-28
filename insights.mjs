@@ -11,7 +11,7 @@ export async function securitySignals(req,env,cmd){
   const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   net=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('booking-v1|'+ip)))))
  }
- return {net,client:b.browser+'/'+b.os,region:region(req),screen:b.screen,country:b.country,source:b.referral}
+ return {ip:/^[0-9a-f:.]{3,45}$/i.test(ip||'')?ip:null,city:String(req.cf?.city||'').slice(0,72),net,client:b.browser+'/'+b.os,region:region(req),screen:b.screen,country:b.country,source:b.referral}
 }
 export function decorateSignals(users,visits){
  linkGuests11(users,visits)
@@ -62,7 +62,9 @@ export async function report(env,url){
 }
 export async function prune10(env){
  const now=Date.now()
- await env.DB.batch([env.DB.prepare('DELETE FROM requests11 WHERE stamp<=?').bind(now-86400000),
+ await env.DB.batch([env.DB.prepare('DELETE FROM guest_net12 WHERE stamp<=?').bind(now-86400000),
+ env.DB.prepare("DELETE FROM dining12 WHERE day<? OR EXISTS(SELECT 1 FROM gari_visits v WHERE v.guest=dining12.account AND v.day=dining12.day AND v.status='cancelled')").bind(day(now-86400000)),
+ env.DB.prepare('DELETE FROM requests11 WHERE stamp<=?').bind(now-86400000),
  env.DB.prepare('DELETE FROM sends11 WHERE stamp<=?').bind(now-30*86400000),
  env.DB.prepare('DELETE FROM signals10 WHERE stamp<=?').bind(now-86400000),
  env.DB.prepare('DELETE FROM visits10 WHERE created<=?').bind(now-30*86400000),
