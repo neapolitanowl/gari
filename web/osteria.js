@@ -70,7 +70,8 @@ function interpret9(text){
 function imports9(){
  const posts=updates.posts||[]
  const special=state4.board.special
- return `<h3>Foto, post e offerte</h3><p>Fotografa solo la lavagna. Controlla la bozza prima di pubblicare. I prezzi non cambiano da soli.</p>
+ return `<h3>Foto, post e offerte</h3><p>Fotografa solo la lavagna. Scrivi un piatto per riga con il prezzo. I prezzi cambiati, le righe dubbie e i post social richiedono conferma.</p>
+ <label><input type="checkbox" id="auto10" checked>Pubblica dalla foto i piatti riconosciuti e avvisa chi li aspetta</label><p class="muted">I piatti nuovi richiedono una lettura ad alta affidabilità e il simbolo €. Gli altri piatti restano in lavagna.</p>
  <label class="outline9">Leggi una foto della lavagna<input type="file" accept="image/*" onchange="photo9(this.files[0])"></label>
  <p id="photoStatus9" role="status"></p>
  ${posts.length?'<h3>Dai tuoi social</h3>':''}
@@ -98,7 +99,19 @@ async function reuse9(version){
   preview9()
  }catch{alert('Impossibile aprire la lavagna.')}
 }
+function autoRows10({draft,complete,confident}){
+ if(!complete||!draft||draft.length>5000)return
+ const {entries,other}=interpret9(draft)
+ if(!entries.length||entries.length>50||other.length||new Set(entries.map(d=>norm9(d.name))).size!==entries.length)return
+ const euros=(draft.match(/€/g)||[]).length
+ if(!entries.every(d=>d.name.length<=85&&+d.price>0&&+d.price<=999&&
+  (d.old?+d.price===Number(String(d.old.price).replace(',','.')):confident&&euros===entries.length&&d.name.length>=3&&!/\d|^totale|^menu|^coperto|^offerta/i.test(d.name))))return
+ return entries.map(({name,price,wine})=>({name,price,wine}))
+}
+let reading10=0
 async function photo9(file,i){
+ if(!file&&i==null)return
+ const token=++reading10,version=state4.board.version
  const status=byId('photoStatus9')
  status.textContent='Sto leggendo la lavagna…'
  try{
@@ -113,7 +126,11 @@ async function photo9(file,i){
   }
   const r=await fetch('/api/photo'+(file?'':'?post='+encodeURIComponent(updates.posts[i].url)),{method:'POST',headers:{'x-gari':'demo','content-type':'image/jpeg'},body})
   if(!r.ok)throw Error()
-  byId('text9').value=(await r.json()).draft
+  const result=await r.json()
+  if(!status.isConnected||token!==reading10)return
+  byId('text9').value=result.draft
+  const rows=file&&byId('auto10').checked&&version===state4.board.version&&autoRows10(result)
+  if(rows&&!busy4)return save8({action:'bulk',rows,replace:false})
   status.textContent='Rileggi il testo e controlla i prezzi.'
   preview9()
  }catch{status.textContent='Lettura non disponibile. Incolla il testo della foto nel riquadro.'}

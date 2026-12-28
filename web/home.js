@@ -29,10 +29,10 @@ words.push(...controls.split('\n').map(s=>s.split('|')))
 const photos=[['p40','pan'],['extra12','pan'],['p41','nello'],['extra17','pan'],['p13','room'],['extra15','pan'],['extra18','pan'],['extra21','cellar'],['extra22','pan'],['extra14','pan'],['p11','pan'],['extra16','pan'],['extra35','pan'],['extra23','pan']]
 const trip='https://www.tripadvisor.it/Restaurant_Review-g187785-d10558898-Reviews-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',slurp='https://www.sluurpy.it/napoli/ristorante/126274/gari-sushi/recensioni'
 const quotes=[
- ['Il personale è il massimo della cortesia e il proprietario (anche cuoco) è uno spasso!','Mara Nicolella','Sluurpy · Google',slurp+'#:~:text=Mara%20Nicolella',2],
+ ['Il personale è il massimo della cortesia e il proprietario (anche cuoco) è uno spasso!','Mara Nicolella','Sluurpy · 14/01/2022',slurp+'#:~:text=Mara%20Nicolella',2],
  ['Personalmente, il ramen migliore di Napoli.','Francesco S','Tripadvisor · 12/2026','https://www.tripadvisor.it/ShowUserReviews-g187785-d10558898-r1088314716-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',0],
  ['Audacia, coraggio e rispetto dei sapori tradizionali.','Eduardo Maria N','Tripadvisor · 03/2026','https://www.tripadvisor.it/ShowUserReviews-g187785-d10558898-r1053609991-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',1],
- ['Piatti che stupiscono!','Manuela Fato','Sluurpy · Google',slurp+'#:~:text=Manuela%20Fato',8],
+ ['Piatti che stupiscono!','Manuela Fato','Sluurpy · 07/08/2021',slurp+'#:~:text=Manuela%20Fato',8],
  ['Atmosfera, qualità, intimo, ricercato, mai banale.','BoardingPass243078','Tripadvisor · 04/2026','https://www.tripadvisor.it/ShowUserReviews-g187785-d10558898-r1055138669-Gari_Osteria_Giappoletana-Naples_Province_of_Naples_Campania.html',4]]
 let currentQuote=0,visitorPhoto=null,photoApproved=false,featureIdx=0
 function press(){return [
@@ -45,7 +45,7 @@ function picTag(i,opts=''){return `<img ${opts} src="${srcPhoto(i)}" alt="${T[ph
 function arrows(f,i,count){return `<div class="arrows"><button aria-label="${T.prev}" onclick="${f}(-1)">‹</button><span>${i+1} / ${count}</span><button aria-label="${T.forward}" onclick="${f}(1)">›</button></div>`}
 function quotePanel(){
  const list=allReviews();currentQuote%=list.length;let [line,who,platform,url,pic,,code]=list[currentQuote]
- return `<div class="hero-photo">${picTag(pic,'fetchpriority="high"')}<span>${T[photos[pic][1]]} · Gari</span></div><div class="hero-review"><small>${T.people} &nbsp; / &nbsp; Napoli</small><blockquote lang="${code}"><a href="${url}" title="${T.full8}" target="_blank" rel="noopener noreferrer">«${line}»</a></blockquote><div class="bar"><cite>${who}<br>${ext(url,platform+" ↗")}</cite>${reviewControls()}</div><div class="flex">${button(T.table,'calendar()')}<a class="txt" href="#lavagna">${T.whole}</a></div></div>`
+ return `<div class="hero-photo">${picTag(pic,'fetchpriority="high"')}<span>${T[photos[pic][1]]} · Gari</span></div><div class="hero-review"><small>${T.people} &nbsp; / &nbsp; Napoli</small><blockquote lang="${code}">«${line}»</blockquote><div class="bar"><cite>${ext(url,platform+' ↗')}</cite>${reviewControls()}</div><div class="flex">${button(T.table,'calendar()')}<a class="txt" href="#lavagna">${T.whole}</a></div></div>`
 }
 function cycle(v,automatic=false){
  const cover=document.querySelector('#cover')
@@ -76,7 +76,15 @@ function postArt(){
  const p=newest();if(!p||p.expires<key(today))return '<img loading="lazy" src="core.webp" alt="A ’o core nun se cumanna">'
  return `<div class="festive"><small>${T.social} · ${dt(parse(p.date),{day:'numeric',month:'long'})}</small><div class="stars" aria-hidden="true">✧ ✴ ✧</div><strong lang="it">${p.theme==='feste'?'Fate i buoni.':'A lume di candela'}</strong><p>${p.theme==='feste'?T.nowOpen:T.candle}</p>${ext(p.link,'Instagram · Gari','')}</div>`}
 function navHome(){return `${offer9()}<section id="cover" aria-roledescription="carousel" aria-label="${T.people}">${quotePanel()}</section>${scores9()}${spotlights()}<section class="journal"><div class="post">${postArt()}</div><div class="bio"><small>Napoli · Rione Alto</small><h1>Gari <em>Osteria Giappoletana</em></h1><p>${T.intro}</p><a href="#directions" class="txt">${T.find}</a></div></section>${socialCards()}${gallery()}${voices()}${directions()}`}
-function navigate(){render();let id=location.hash.slice(1);if(['voices','gallery','directions','ritorni'].includes(id))document.getElementById(id)?.scrollIntoView();else window.scrollTo(0,0)}
+function navigate(){
+ if(dlg.open)dlg.close()
+ if(state4.staff&&onDesk10()){
+  section7=readSection10()
+  if(sala7&&rootEl.querySelector?.('.desk7'))paint7()
+  else dashboard7()
+  window.scrollTo(0,0);return
+ }
+ render();if(typeof track10==='function')track10();let id=location.hash.slice(1);if(['voices','gallery','directions','ritorni'].includes(id))document.getElementById(id)?.scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',navigate)
 
 

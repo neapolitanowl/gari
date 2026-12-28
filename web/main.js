@@ -7,22 +7,25 @@ const fmt=s=>s.charAt(0).toUpperCase()+s.slice(1), slots=['20:00','20:30','21:00
 const button=(txt,act,cl='btn')=>`<button class="${cl}" onclick="${act}">${txt}</button>`
 function render(l=lang){
  lang=l;document.documentElement.lang=l;T=Object.fromEntries(words.map(a=>[a[0],a[langs.indexOf(l)+1]]))
+ if(state4.staff&&onDesk10()&&sala7){paint7();return}
+ if(state4.live)liveText10()
+ if(failed&&!state4.pilot)T.demo=T.nosave
  const menu=['#lavagna','#ritorni'].includes(location.hash)
- rootEl.innerHTML=`<div class="notice">${T.demo}</div><header><a href="#home"><img src="mark.png" alt="Gari Osteria Giappoletana"></a>
+ rootEl.innerHTML=`${!state4.live||state4.signedIn||state4.staff||state4.visitor?`<div class="notice user10"><span>${state4.live?'Gari · Napoli':T.demo}</span>${state4.staff||state4.visitor||state4.signedIn?button(T.out6,'logout6()','exit10'):''}</div>`:''}<header><a href="#home"><img src="mark.png" alt="Gari Osteria Giappoletana"></a>
  <nav><a href="#home" ${(!location.hash||location.hash==='#home')?'aria-current="page"':''}>${L('Home','Home','Startseite','Inicio','Accueil')}</a><a href="#lavagna" ${menu?'aria-current="page"':''}>${T.menu}</a><a href="#chi-siamo" ${location.hash==='#chi-siamo'?'aria-current="page"':''}>${T.about8}</a><a href="#gallery">${T.gallery}</a><a href="#voices">${T.voices}</a><a href="#directions">${T.find}</a></nav>
  <div class="actions">${topAccount()}${button(T.book,"calendar()","reserve")}
  <select aria-label="Lingua / Language" onchange="render(this.value)">${langs.map(k=>`<option value="${k}" ${lang===k?'selected':''}>${k.toUpperCase()}</option>`).join('')}</select></div></header>
  <main>${feast9(today)}${menu?menuBoard():location.hash==='#chi-siamo'?newspaper8():navHome()}</main>
- <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.staff?button(T.guide,"refreshOwner()",""):""}</footer>${banner()}`
+ <footer>${button(T.cookies,"privacyMenu()","")}<a href="#home">Gari · Napoli</a><a href="https://www.instagram.com/gari_osteria_giappoletana/" target="_blank" rel="noopener">Instagram</a><a href="https://www.facebook.com/garisushinapoli/" target="_blank" rel="noopener">Facebook</a>${button(T.table,"calendar()","")}${button(T.profile,"profile()","")}${state4.live&&safeURL(state4.privacy)?ext(safeURL(state4.privacy),'Privacy',''):''}</footer>${banner()}`
 }
 function show(title,body,ownerMode=false){
  dlg.lang=ownerMode?'it':lang
- dlg.innerHTML=`<div class="inside"><div class="cap bar"><small>Gari · ${ownerMode?'Area staff':T.demo.split(' · ')[0]}</small><button onclick="dlg.close()" aria-label="${ownerMode?'Chiudi':T.close}">×</button></div><h2 id="title">${title}</h2>${body}</div>`
+ dlg.innerHTML=`<div class="inside"><div class="cap bar"><small>Gari · ${ownerMode?'Area staff':state4.live?'Napoli':T.demo.split(' · ')[0]}</small><button onclick="dlg.close()" aria-label="${ownerMode?'Chiudi':T.close}">×</button></div><h2 id="title">${title}</h2>${body}</div>`
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
 }
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})
-const shut=d=>closed.has(key(d))||(d.getDay()<2&&!newest()?.open?.includes(key(d)))
+const shut=d=>closed.has(key(d))||(state4.live?(d.getDay()<2||key(d)>plus7(key(today),90)||!state4.staff&&!free9(key(d),state4.room)?.total):(d.getDay()<2&&!newest()?.open?.includes(key(d))))
 function elapsed(d,s){return key(d)===key(today)&&s<=new Date().toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'})}
 function full(d,s){
  const capacity=free9(key(d),state4.room)
@@ -30,6 +33,8 @@ function full(d,s){
 }
 function changeMonth(i){cursor=new Date(cursor.getFullYear(),cursor.getMonth()+i,1,12);day='';time='';calendar()}
 function calendar(keep=false){
+ if(state4.staff&&state4.pilot)return goDesk10('day')
+ if(failed||!state4.pilot)return show(T.book,T.nosave)
  if(!keep&&state4.pilot&&!busy4){
   const token=++refreshRoom9
   fetch('/api/room',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(fresh=>{
@@ -74,13 +79,14 @@ function result(r){
 function cancelBooking(d){let r=requests.find(x=>x.day===d);day=time='';if(r)record4(r,'cancelled',profile)}
 async function refreshOwner(){await sync4();owner()}
 function profile(){
- if(state4.pilot&&state4.staff)return dashboard7()
+ if(state4.pilot&&state4.staff)return goDesk10('day')
  if(!state4.signedIn&&!state4.staff)return show(T.login7,loginBox())
  show(T.profile,`${state4.signedIn?loginBox():''}${datesView()}<h3>${T.menu}</h3>${watchButton()}${selectedDishes()}<p>${state4.staff?button(T.reset,'clear4()','txt'):''}</p>`)
 }
 function options(k,num){return '<option value="">—</option>'+Array.from({length:num},(_,i)=>`<option value="${i+1}" ${occasions[k]==i+1?'selected':''}>${num===12?dt(new Date(2028,i,1),{month:'short'}):i+1}</option>`).join('')}
 function owner(){
  if(!state4.staff)return
+ if(state4.live)return show('Recensioni e chiusure',editor()+`<h3>Giorni di chiusura</h3><input class="field4" type="date" min="${key(today)}" id="closedDate">${button('Chiudi la data','closeDay()')}<p id="advice"></p>${Array.from(closed).map(k=>button('Riapri '+k,"changeBoard({action:'day',day:'"+k+"'})",'outline')).join('')}`,true)
  show('La serata di Nello',`${state4.pilot?button('Torna al pannello','dashboard7()','outline'):''}<p>Usa dati inventati. Gli invii reali richiedono l’attivazione dei fornitori. Per azzerare il registro vai su «Il mio Gari» e tocca «Cancella i dati di prova».</p>
  ${button('Prova la lavagna su WhatsApp','lavagna(0)')}
  ${button('Marco · 5 persone di sabato','marco(0)','outline')}
@@ -111,4 +117,4 @@ function marco(i){
  let a=[['La richiesta','Sabato alle 21.00, cinque persone. Il nome sul profilo non basta. Il tavolo non viene bloccato finché il recapito non è verificato.','Marco conferma il numero'],['Prima visita, gruppo di cinque','Richiama dal numero di Gari e chiedi a Marco di ripetere giorno, orario e numero di ospiti. Finché la richiesta è in verifica, non promettere il tavolo.','Ho parlato con Marco e confermo'],['Il giorno della cena','«Ciao Marco, vi aspettiamo in cinque alle 21. Ci siete? Conferma, modifica o disdici qui.» Se non risponde, prova a chiamarlo. Il silenzio non cancella il tavolo.','Marco ha disdetto'],['Si libera il tavolo','Avvisa il primo gruppo compatibile. Dopo dieci minuti senza risposta passa al successivo.','Torna alla sala'],['Resta confermato','Se il tavolo era già confermato, chiama prima di decidere. All’arrivo del gruppo segna la presenza. Se non viene, aspetta il margine comunicato prima di riassegnare il tavolo.','Torna alla sala'],['Richiesta da verificare','Il numero non è stato confermato o la richiesta è ancora in attesa della chiamata. Nessun tavolo è assegnato. Offri un altro tentativo o una richiamata.','Torna alla sala']][i]
  show(a[0],`<div class="chat">${a[1]}</div>${button(a[2],i<3?'marco('+(i+1)+')':'owner()')}${i<3?button('Nessuna risposta',i===2?'marco(4)':'marco(5)','outline'):''}${i===2?button('Marco riconferma','marco(4)','outline'):''}`,true)
 }
-navigate();busy4=true;sync4().finally(()=>{busy4=false;initialise6();if(dlg.open&&byId('title')?.textContent===T.profile)profile()})
+rootEl.innerHTML='<div class="notice">Gari · Napoli</div>';busy4=true;sync4().finally(()=>{busy4=false;initialise6();if(dlg.open&&byId('title')?.textContent===T.profile)profile()})

@@ -64,7 +64,7 @@ function publicConfirmation(){
  <fieldset class="contacts8"><legend>${T.contact8}</legend>
  <label>${T.phone6}<input class="field4" name="phone" type="tel" maxlength="28" autocomplete="tel" placeholder="+39 …" value="${escapeText(state4.verified?.phone?.replace(/^\+?/,'+'))}"></label>
  <label>Email<input class="field4" name="email" type="email" maxlength="180" autocomplete="email" value="${escapeText(state4.verified?.email)}"></label>
- <p class="muted">${T.record8}</p>${permissions.stats?`<label class="tick"><input name="shareContext" type="checkbox">${T.security8}</label>`:''}<div role="alert"></div></fieldset>
+ <p class="muted">${T.record8} ${networkNotice10()}</p>${permissions.stats?`<label class="tick"><input name="shareContext" type="checkbox">${T.security8}</label>`:''}<div role="alert"></div></fieldset>
  <p>${T.demo}</p><button class="btn">${T.send7}</button></form>${button(T.back,'calendar()','txt')}`)
 }
 function request7(f){

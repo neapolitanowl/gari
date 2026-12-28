@@ -33,10 +33,12 @@ export async function readBoard(req,env){
     signal:AbortSignal.timeout(18000),redirect:'error',
     body:JSON.stringify({requests:[{image:{content:encoded},features:[{type:'DOCUMENT_TEXT_DETECTION'}],imageContext:{languageHints:['it']}}]})})
   if(!r.ok)return result({},502)
-  const draft=(await r.json()).responses?.[0]?.fullTextAnnotation?.text
-  return draft?result({draft:draft.slice(0,5000)}):result({},422)
+  const text=(await r.json()).responses?.[0]?.fullTextAnnotation,draft=text?.text
+  const words=text?.pages?.flatMap(p=>p.blocks?.flatMap(b=>b.paragraphs?.flatMap(x=>x.words||[])||[])||[])||[]
+  const confident=draft?.length<=5000&&words.length>0&&words.every(w=>w.confidence>=.95)
+  return draft?result({draft:draft.slice(0,5000),confident,complete:draft.length<=5000}):result({},422)
  }
  const r=await env.AI.toMarkdown({name:'lavagna.'+type.split('/')[1],blob},{output:{format:'text'}})
  if(!r?.data||r.format==='error')return result({},422)
- return result({draft:r.data.slice(0,5000)})
+ return result({draft:r.data.slice(0,5000),complete:r.data.length<=5000})
 }

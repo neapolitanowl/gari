@@ -1,3 +1,4 @@
+import {decorateSignals} from './insights.mjs'
 import {setRoom,capacityGuard,room} from './room.mjs'
 import {changeRole} from './roles.mjs'
 import {compareContacts} from './contacts.mjs'
@@ -34,9 +35,10 @@ export async function sala(db,scope,cmd,setup={}){
  }
  const [people,visits,prefs]=await db.batch([
   query('SELECT account,name,provider,email,phone,joined,last_login,blocked,EXISTS(SELECT 1 FROM team9 WHERE team9.account=people7.account) AS manager FROM people7 ORDER BY last_login DESC LIMIT ?',2000),
-  query(`SELECT v.guest,v.day,v.channel,v.status,v.party,v.slot,c.phone,c.email,c.phone_ok,c.email_ok,c.checked,c.created,c.language,c.country,c.browser,c.platform,c.referral
+  query(`SELECT v.guest,v.day,v.channel,v.status,v.party,v.slot,c.phone,c.email,c.phone_ok,c.email_ok,c.checked,c.created,c.language,c.country,c.browser,c.platform,c.referral,s.net,s.client,s.region,s.screen
     FROM gari_visits v LEFT JOIN contacts8 c ON c.account=v.guest AND c.day=v.day
-    WHERE v.scope=? ORDER BY v.day DESC,v.slot LIMIT 5000`,scope),
+    LEFT JOIN signals10 s ON s.account=v.guest AND s.day=v.day AND s.stamp>?
+    WHERE v.scope=? ORDER BY v.day DESC,v.slot LIMIT 5000`,Date.now()-86400000,scope),
   query("SELECT guest,settings FROM gari_guests WHERE scope=? AND guest!='sala'",scope)])
  const users=new Map(people.results.map(p=>[p.account,p]))
  function ensure(k){
@@ -50,6 +52,7 @@ export async function sala(db,scope,cmd,setup={}){
   Object.assign(ensure(p.guest),{lang:f.lang,offers:!!f.offers,greetings:!!f.greetings,
    watches:f.watches||[],dates:f.share?(f.dates||[]).map(({type,date})=>({type,date})):[]})
  }
+ decorateSignals(users,visits.results)
  compareContacts([...users.values()],visits.results)
  const [history,notices,usage]=await db.batch([
  query('SELECT version,action,stamp FROM menu_history9 ORDER BY version DESC LIMIT ?',12),

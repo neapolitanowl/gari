@@ -1,4 +1,4 @@
-// Only a configured test destination may be used, never an address from a web form.
+// Caller supplies a server-selected destination. For live alerts it comes from the verified opt-in.
 export async function deliver(channel,body,env,send=fetch,template=null){
  if(env.ALLOW_SEND!=='YES')throw Error('Sending disabled')
  const must=k=>{if(!env[k])throw Error('Missing '+k);return env[k]}

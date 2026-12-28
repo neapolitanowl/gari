@@ -1,0 +1,43 @@
+name: Deploy Gari live
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Type gari-live to deploy to the separate restaurant Worker
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: gari-live
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && inputs.target == 'gari-live'
+    runs-on: ubuntu-latest
+    environment: gari-live
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - name: Bind the live database
+        env:
+          GARI_TARGET: live
+          PILOT_ID: ${{ secrets.GARI_D1_ID }}
+          GARI_D1_ID: ${{ secrets.GARI_LIVE_D1_ID }}
+        run: node configure.mjs
+      - name: Apply migrations and deploy the live Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.LIVE_CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.LIVE_CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx --yes wrangler@4.177.0 d1 migrations apply gari-live --remote
+          npx --yes wrangler@4.177.0 d1 execute gari-live --remote --file=pilot.sql --yes
+          npx --yes wrangler@4.177.0 d1 execute gari-live --remote --file=live.sql --yes
+          npx --yes wrangler@4.177.0 deploy

@@ -46,7 +46,7 @@ export function updateCatalog(board,a,today){
  }
  return true
 }
-export function journal(db,board,before,action,scope){
+export function journal(db,board,before,action,scope,status='preview'){
  const stamp=Date.now(),rev=board.revision
  const stmt=(sql,...args)=>db.prepare(sql).bind(...args)
  // The revision guard ensures that a stale editor cannot create new history or notifications.
@@ -54,12 +54,12 @@ export function journal(db,board,before,action,scope){
  SELECT ?,?,?,settings FROM gari_guests WHERE scope=? AND guest='sala' AND json_extract(settings,'$.revision')=?`,
  board.version,stamp,action,scope,rev)]
  const returned=board.items.filter(d=>d.active&&before.some(p=>p.id===d.id&&!p.active))
- if(returned.length)writes.push(stmt(`INSERT OR IGNORE INTO watch9(guest,dish,cycle,stamp)
- SELECT p.account,json_extract(d.value,'$.id'),json_extract(d.value,'$.cycle'),?
+ if(returned.length)writes.push(stmt(`INSERT OR IGNORE INTO watch9(guest,dish,cycle,stamp,status)
+ SELECT p.account,json_extract(d.value,'$.id'),json_extract(d.value,'$.cycle'),?,?
  FROM gari_guests g JOIN people7 p ON g.guest=p.account AND p.blocked=0,
  json_each(g.settings,'$.watches') w, json_each(?) d
  WHERE g.scope=? AND json_extract(d.value,'$.id')=w.value AND EXISTS(
  SELECT 1 FROM gari_guests WHERE scope=? AND guest='sala' AND json_extract(settings,'$.revision')=?)`,
- stamp,JSON.stringify(returned.map(({id,cycle})=>({id,cycle}))),scope,scope,rev))
+ stamp,status,JSON.stringify(returned.map(({id,cycle})=>({id,cycle}))),scope,scope,rev))
  return writes
 }

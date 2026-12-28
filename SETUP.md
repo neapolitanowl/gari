@@ -1,6 +1,8 @@
 # Gari | Deploy the dashboard and test it
 
-This is a cumulative update for neapolitanowl/gari after PR #4 (555f3e5c5b12). It includes the previous dashboard patch. Do not apply both. If you already applied the dashboard files locally, use the full ZIP overlay on a clean branch and inspect the diff. You can keep the [existing Cloudflare address](https://gari-prova.noctuanorma.workers.dev/) and D1 database. No domain purchase is needed. This is a public trial. Use fictional bookings and your own authorised test destinations. Table counts reflect the configured trial records. Set the real table layout only after validating how service works. No real tables are reserved.
+**New release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
+
+This release applies to neapolitanowl/gari main after PR #5 (538fc5abfcdb). The following steps cover the existing public preview. Use fictional bookings.
 
 ## 1. Push and deploy
 
@@ -9,14 +11,14 @@ Use the patch **or** the full ZIP. With the patch in Downloads, run these comman
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/osteria
-git apply --check ~/Downloads/Gari-osteria.patch
-git apply --index ~/Downloads/Gari-osteria.patch
+git switch -c feat/sala-mobile
+git apply --check ~/Downloads/Gari-sala.patch
+git apply --index ~/Downloads/Gari-sala.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: add Gari staff roles, table limits, cellar, menu imports and dish alerts"
-git push -u origin feat/osteria
-gh pr create --base main --title "Gari | Sala, cantina, lavagna e accessi dello staff" --body-file PULL_REQUEST.md
+git commit -m "feat: rebuild the staff dashboard and automate dish return alerts"
+git push -u origin feat/sala-mobile
+gh pr create --base main --title "Gari | Mobile staff dashboard, booking checks, analytics and dish alerts" --body-file PULL_REQUEST.md
 ~~~
 
 If a check fails, stop before committing. For the ZIP, copy the contents of gari/ including dotfiles into the feature branch. Replace both git apply commands with `git add -A`. The last command requires GitHub CLI. You can also open the pull request in GitHub using the same title and PULL_REQUEST.md.
@@ -108,7 +110,7 @@ A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=Y
 
 - **Calendar.** Set tables and seats per table in Calendario. Save a default and date overrides. One service per evening. A party of five consumes two four-seat units. Pending and waitlist entries reserve nothing. The server checks capacity again at confirmation. A date override can reduce capacity only if existing confirmed parties still fit. This model cannot allocate irregular tables, seating zones or overlapping turns. Before configuration the trial accepts requests without an accurate availability display.
 - **Cantina.** Add a bottle, type, optional price and comma-separated pairing terms. Available bottles are ranked by ingredient terms and style. Manual overrides have priority. Once a cellar is populated unavailable bottles are excluded. The historical tasting menu is an example with its original text. Hide it to use the working menu only.
-- **Import.** The default Workers AI binding provides best-effort image conversion, which can describe a photo instead of reliably reading handwriting. The deployment token needs access to deploy the AI binding. If necessary remove the two-line [ai] block from wrangler.example.toml to launch without it. Text paste still works. An optional restricted Google Cloud Vision API key `VISION_API_KEY` takes precedence for handwriting. Enable billing and impose quotas before using it. Never photograph customers or personal data. The browser resizes local photos and the Worker forwards them for processing without retaining the image. Review every row, price, wine and omission.
+- **Import.** In Foto e offerte the photo checkbox is on by default. Only matching dishes with unchanged prices or high-confidence new rows with euro signs can publish automatically. Changed prices, incomplete readings and social posts require review. Untick for a draft. Test the existing AI binding on real handwriting before enabling live alerts. VISION_API_KEY optionally enables word confidence.
 - **Social.** See PROVIDERS.md for IG_ID, IG_TOKEN, FB_PAGE_ID, FB_TOKEN and GRAPH_VERSION. Set `SOCIAL_MODE=tag` for explicit #gariweb posts only. Posts sync hourly at minute 17 UTC. A caption like `#gariweb #offerta 06/01/2027 Cena della Befana` creates a home highlight through that date in Rome. Use #evento for events or #nosito to exclude a post. A manual offer overrides an automatic highlight. For prices use **Foto e offerte → Usa il testo** or **Leggi la foto**. Format one dish per line, e.g. `Provola furai € 12 → Fiano`. Match the saved wine name. Check before publishing. Repeating a normalised name reuses its ID. A substantially different spelling needs manual editing. The dashboard lists recent revisions for reuse.
 - **Ratings.** Dated source snapshots are Tripadvisor 4.6/5 (125) and Sluurpy 4.3/5 (1,990). Verify before refreshing web/feste.js. Google Maps returns the current rating and userRatingCount on request when PLACES_KEY and PLACE_ID are enabled. See PROVIDERS.md. The website never invents an aggregate across platforms.
 - **Backups.** In a private directory outside Git, export with `npx wrangler@4.177.0 d1 export gari-prova --remote --output=/PRIVATE/PATH/gari.sql` after configuring Wrangler. The dump contains personal and session data. Encrypt it, restrict access, and rehearse restoration in a separate test database. For a move, migrate menu, wine, reservation and profile data, omit old sessions and keys, and reconfigure provider redirects. D1 uses SQLite, and authentication stays with Supabase. Porting to PostgreSQL requires adapting SQL, JSON functions and bindings.
@@ -118,9 +120,9 @@ A real automatic test additionally requires `ALLOW_SEND=YES`, `ALLOW_DISH_TEST=Y
 
 1. Apri il sito e prova **Prenota** con un nome inventato e `prova@example.invalid`. È una simulazione. Non si blocca nessun tavolo.
 2. Tocca **Accedi / Registrati → Area riservata allo staff**. Entra con `nello` e la password che ti dà Dom. Tocca **Sala di Nello** per tornare al pannello.
-3. In **Prenotazioni** apri **Storico e controlli**. Se qualcuno chiama, tocca **+ Prenotazione telefonica** e inserisci nome, numero o email, giorno, ora e coperti. Il sito crea una scheda anche senza iscrizione. Per i numeri esteri metti il prefisso internazionale.
+3. In **Prenotazioni** apri **Storico e controlli**. Se qualcuno chiama, tocca **Registra una prenotazione ricevuta per telefono** e inserisci nome, numero o email, giorno, ora e coperti. Il sito crea una scheda anche senza iscrizione. Per i numeri esteri metti il prefisso internazionale.
 4. In **Ospiti** cerca nome, telefono o email. **Dichiarato** vuol dire che qualcuno ha scritto quel recapito. Se un numero compare su più schede, potrebbero usarlo più persone della stessa famiglia. Richiama e, solo dopo il controllo, tocca **Ho verificato il recapito**. La conferma della prenotazione è un passaggio separato. Registra presenze e assenze dal giorno della cena.
-5. In **Lavagna e prezzi** tocca **+ Nuovo piatto**, scrivi nome, ingredienti e prezzo e salva. Il vino compare da solo. **Archivia** toglie il piatto dalla lavagna. Con **Rimetti in lavagna** lo fai tornare. Controlla il risultato sul sito. In **Andamento** trovi i coperti e gli esiti. Quando hai finito, tocca **Esci**.
+5. In **Lavagna e prezzi** tocca **+ Nuovo piatto**, scrivi nome, ingredienti e prezzo e salva. Il vino compare da solo. **Rimuovi dalla lavagna** toglie il piatto dalla lavagna. Con **Rimetti in lavagna** lo fai tornare. Controlla il risultato sul sito. In **Andamento** trovi i coperti e gli esiti. Quando hai finito, tocca **Esci**.
 
 ## Pilot limits
 

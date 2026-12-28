@@ -50,3 +50,17 @@ CREATE VIEW IF NOT EXISTS usage9 AS
  SELECT v.day, SUM((v.party + COALESCE(r.seats,base.seats,4)-1)/COALESCE(r.seats,base.seats,4)) AS occupied
  FROM gari_visits v LEFT JOIN room9 r ON r.day=v.day LEFT JOIN room9 base ON base.day='*'
  WHERE v.scope='gari-pilot' AND v.status IN ('done','visited') GROUP BY v.day;
+
+CREATE TABLE IF NOT EXISTS signals10 (
+ account TEXT, day TEXT, stamp INTEGER NOT NULL, net TEXT, client TEXT,
+ region TEXT, screen TEXT, PRIMARY KEY(account,day)
+);
+CREATE INDEX IF NOT EXISTS expiry10 ON signals10(stamp);
+CREATE TABLE IF NOT EXISTS visits10 (
+ id TEXT PRIMARY KEY, day TEXT, created INTEGER, hits INTEGER, seconds INTEGER,
+ country TEXT, region TEXT, browser TEXT, platform TEXT, source TEXT, screen TEXT, entry TEXT, lang TEXT
+);
+CREATE INDEX IF NOT EXISTS day10 ON visits10(day);
+CREATE TABLE IF NOT EXISTS consent10 (account TEXT PRIMARY KEY, phone TEXT NOT NULL, stamp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS stop10 (phone TEXT PRIMARY KEY, stamp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS claimed10 (phone TEXT, dish TEXT, cycle INTEGER, stamp INTEGER, PRIMARY KEY(phone,dish,cycle));

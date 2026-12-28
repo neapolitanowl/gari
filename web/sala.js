@@ -7,39 +7,23 @@ const plus7=(date,n)=>{const d=parse(date);d.setDate(d.getDate()+n);return key(d
 const covers7=rows=>rows.reduce((n,r)=>n+r.party,0)
 async function dashboard7(cmd){
  if(!state4.staff||!state4.pilot)return
+ const ticket=++loadDesk10
  try{
-  sala7=await api6('/api/sala',cmd)
+  const current=await api6('/api/sala',cmd)
+  if(ticket!==loadDesk10||!onDesk10())return
+  sala7=current
   if(!selected7)selected7=sala7.today
-  if(cmd||section7==='menu'||section7==='cellar')await sync4()
+  if(!await sync4()||!state4.staff){sala7=null;location.replace("/");return}
+  if(ticket!==loadDesk10||!onDesk10())return
   paint7()
  }catch(error){
+  if(error.status===403){sala7=null;location.replace("/");return}
   if(error.status===409){
    alert7='Controlla i tavoli disponibili o aggiorna la sala. La modifica non è stata salvata.'
    if(cmd)return dashboard7()
   }
   show('Area staff','Ricarica il pannello. Se la sessione è scaduta, accedi di nuovo.'+button('Ricarica','location.reload()'),true)
  }
-}
-function paint7(){
- const rows=sala7.visits,active=rows.filter(v=>v.day>=sala7.today&&open7(v))
- const people=sala7.users.filter(u=>!['visitor','demo'].includes(u.provider))
- const metrics=[
-  ['In verifica',active.filter(v=>v.status==='pending').length],
-  ['Confermate',active.filter(v=>v.status==='done').length],
-  ['Coperti confermati',covers7(active.filter(v=>v.status==='done'))],
-  ['In lista',active.filter(v=>v.status==='waiting').length]]
- const tabs=[['day','Calendario'],['all','Prenotazioni'],['menu','Lavagna e prezzi'],['cellar','Cantina'],['publish','Foto e offerte'],['users','Ospiti'],['report','Andamento'],['setup','Servizi']]
- show('La sala di Nello',`<div class="desk7">
-  <div class="toolbar7">${button('Guida e strumenti','refreshOwner()','mini7')}${button('Aggiorna','dashboard7()','mini7')}${button('Esci','logout6()','mini7')}</div>
-  <small>Da oggi in poi · dati di prova</small>
-  <div class="metrics7">${metrics.map(([l,n])=>`<div><strong>${n}</strong>${l}</div>`).join('')}</div>
-  <div class="tabs7">${tabs.map(([id,t])=>button(t,"section7='"+id+"';paint7()",section7===id?'on7':'')).join('')}</div>
-  ${sala7.limited?'<p>Vista limitata ai 2.000 profili più recenti e alle ultime 5.000 prenotazioni.</p>':''}
-  <div role="status">${alert7}</div>
-  ${['day','all'].includes(section7)?manual8():''}
-  ${section7==='cellar'?cellarPanel9():section7==='publish'?imports9():section7==='menu'?menu8():section7==='setup'?setup8():section7==='day'?month7():section7==='report'?charts7():section7==='users'?directory7(people.length):list7()}
- </div>`,true)
- alert7=''
 }
 function month7(){
  const date=parse(selected7),first=new Date(date.getFullYear(),date.getMonth(),1,12)
@@ -76,7 +60,7 @@ function transition7(i,status){
  dashboard7({action:'status',account:v.guest,day:v.day,slot:v.slot,party:v.party,before:v.status,status})
 }
 function list7(){
- return `<label>Stato<select class="field4" onchange="filter7(this.value)"><option value="">Tutte</option>${Object.entries(labels7).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
+ return `<label class="filter10">Stato della prenotazione<select class="field4" onchange="filter7(this.value)"><option value="">Tutte</option>${Object.entries(labels7).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
  <div id="rows7">${allRows7('')}</div>`
 }
 function allRows7(status){
@@ -85,19 +69,30 @@ function allRows7(status){
  return [...soon,...rows.filter(v=>v.day<sala7.today)].map(booking7).join('')||'<p>Nessuna prenotazione.</p>'
 }
 function filter7(status){byId('rows7').innerHTML=allRows7(status)}
+function openDay10(d){
+ selected7=d
+ goDesk10('day')
+}
+function chartStatus10(k){
+ section7='all';paint7()
+ document.querySelector('.filter10 select').value=k
+ const rows=sala7.visits.filter(v=>v.day>=plus7(sala7.today,-29)&&v.day<=sala7.today&&v.status===k)
+ byId('rows7').innerHTML='<p>Ultimi 30 giorni · '+labels7[k]+'</p>'+rows.map(booking7).join('')
+ byId('rows7').scrollIntoView({block:'start'})
+}
 function bars7(items){
  const max=Math.max(1,...items.map(item=>item[1]))
- return items.map(([label,n])=>`<div class="bar7"><span>${label}</span><div><i style="width:${n/max*100}%"></i></div><strong>${n}</strong></div>`).join('')
+ return items.map(([label,n,act])=>`<${act?'button onclick="'+act+'"':'div'} class="bar7"><span>${label}</span><div><i style="width:${n/max*100}%"></i></div><strong>${n}</strong></${act?'button':'div'}>`).join('')
 }
 function charts7(){
  const start=plus7(sala7.today,-29),rows=sala7.visits.filter(v=>v.day>=start&&v.day<=sala7.today)
  const next=Array.from({length:7},(_,i)=>plus7(sala7.today,i))
- return `<div class="split7"><div><h3>Coperti confermati</h3><p>Prossimi sette giorni</p>${bars7(next.map(d=>[it7(d,{weekday:'short',day:'numeric'}),covers7(sala7.visits.filter(v=>v.day===d&&v.status==='done'))]))}</div>
- <div><h3>Stato delle prenotazioni</h3><p>Ultimi 30 giorni, oggi incluso</p>${bars7(Object.entries(labels7).map(([k,l])=>[l,rows.filter(v=>v.status===k).length]))}
+ return `<div class="split7"><div><h3>Coperti confermati</h3><p>Prossimi sette giorni</p>${bars7(next.map(d=>[it7(d,{weekday:'short',day:'numeric'}),covers7(sala7.visits.filter(v=>v.day===d&&v.status==='done')),"openDay10('"+d+"')"]))}</div>
+ <div><h3>Stato delle prenotazioni</h3><p>Ultimi 30 giorni, oggi incluso</p>${bars7(Object.entries(labels7).map(([k,l])=>[l,rows.filter(v=>v.status===k).length,"chartStatus10('"+k+"')"]))}
  <p>Telefono · ${rows.filter(v=>v.channel==='phone').length} &nbsp; Sito · ${rows.filter(v=>v.channel==='web').length}</p></div></div>`
 }
 function directory7(count){
- return `<label>Cerca tra gli ospiti · Account registrati: ${count}<input class="field4" type="search" placeholder="Nome, telefono o email" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
+ return `<label class="filter10">Cerca tra gli ospiti · ${count} account<input class="field4" type="search" placeholder="Nome, telefono o email" oninput="byId('guests7').innerHTML=guests7(this.value)"></label>
  <div id="guests7">${guests7('')}</div>`
 }
 function guests7(q){
@@ -115,6 +110,9 @@ function guests7(q){
   ${field('Ultimo accesso',u.provider!=='visitor'&&u.last_login&&new Date(u.last_login).toLocaleDateString('it-IT'))}
   ${field('Date condivise',dates)}${field('Piatti richiesti',watches)}
   <p>Inviti · ${u.offers?'Sì':'No'} &nbsp; Auguri · ${u.greetings?'Sì':'No'}</p>
+  ${field('Contatti delle richieste',[...new Set(history.flatMap(v=>[v.phone,v.email]).filter(Boolean))].join(' · '))}
+  ${field('Origine', [...new Set(history.map(v=>v.channel==='web'?'Sito':'Telefono'))].join(' · '))}
+  ${history.some(v=>v.checkNetwork)?'<strong>Controlla le richieste dalla stessa rete</strong>':''}
   <b>Prenotazioni ${history.length} · ${history.filter(v=>v.status==='visited').length} presenze · ${history.filter(v=>v.status==='missed').length} assenze</b>
   ${history.map(booking7).join('')}
   ${roleButton9(u,i)}${!u.manager&&u.joined&&u.provider!=='visitor'?button(u.blocked?'Riattiva profilo':'Sospendi profilo','block7('+i+')','outline'):''}</details>`

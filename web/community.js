@@ -13,7 +13,7 @@ function safeURL(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.user
 function localise(t){return escapeText(t?.[lang]||t?.it||'')}
 function allReviews(){
  const extra=[...(state4.board?.editorial||[]),...updates.reviews].filter(x=>x.kind==='review'&&safeURL(x.url)&&x.text?.it)
- return [...extra.slice(0,6),...seedReviews].map((x,i)=>[localise(x.text),escapeText(x.who),escapeText(x.where),safeURL(x.url),x.pic??(i%photos.length),escapeText(x.text.it),x.text[lang]?lang:'it'])
+ return [...extra.slice(0,6),...seedReviews].map((x,i)=>[localise(x.text),escapeText(x.who),escapeText(x.where)+(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?' · '+x.date.split('-').reverse().join('/'):''),safeURL(x.url),x.pic??(i%photos.length),escapeText(x.text.it),x.text[lang]?lang:'it'])
 }
 function currentPress(){
  const newer=[...(state4.board?.editorial||[]),...updates.press].filter(x=>x.kind==='article'&&safeURL(x.url)&&x.title?.it)
@@ -30,16 +30,17 @@ function editor(){
  <label>Formato<select class="field4" name="kind"><option value="review">Recensione</option><option value="article">Articolo</option></select></label>
  <label>Autore o titolo<input class="field4" required maxlength="70" name="who"></label>
  <label>Fonte<input class="field4" name="where" required maxlength="50" placeholder="Es. Tripadvisor"></label>
+ <label>Data della recensione o dell’articolo<input type="date" class="field4" name="date" required max="${key(today)}"></label>
  <label>Link originale<input class="field4" name="url" type="url" pattern="https://.+" maxlength="450" required></label>
  <label>Testo italiano<textarea class="field4" rows="3" name="it" maxlength="115" required></textarea></label>
  <details><summary>Traduzioni facoltative</summary>${langs.slice(1).map(k=>`<label>${k.toUpperCase()}<input class="field4" name="${k}" maxlength="115"></label>`).join('')}</details>
  <label class="tick"><input required type="checkbox">Ho controllato fonte e permesso di pubblicazione.</label>
- <button class="btn">Pubblica nella prova</button></form>
+ <button class="btn">${state4.live?'Pubblica':'Pubblica nella prova'}</button></form>
  ${(state4.board?.editorial||[]).map((e,i)=>`<div class="line">${escapeText(e.who)} · ${escapeText(e.where)} ${button('Rimuovi',"changeBoard({action:'unpublish',index:"+i+"})",'txt')}</div>`).join('')}</details>`
 }
 function addPiece(f){
  const obj=Object.fromEntries(new FormData(f))
- changeBoard({action:'publish',entry:{kind:obj.kind,who:obj.who,where:obj.where,url:obj.url,text:Object.fromEntries(langs.map(k=>[k,obj[k]]))}})
+ changeBoard({action:'publish',entry:{date:obj.date,kind:obj.kind,who:obj.who,where:obj.where,url:obj.url,text:Object.fromEntries(langs.map(k=>[k,obj[k]]))}})
 }
 function socialCards(){
  const posts=updates.posts.filter(x=>safeURL(x.url))
@@ -52,7 +53,7 @@ function livePhotoArt(){
 }
 let sharing=null
 function shareLine(r){
- return ['Gari · Osteria Giappoletana',T.demo.split(' · ')[0]+' · '+T[r.status],fmt(pretty(r.day))+' · '+r.time+' (Napoli) · '+T.guests+' '+r.n,'Via Gabriele Jannelli 550/552, Napoli','https://www.google.com/maps/search/?api=1&query='+pin].join('\n')
+ return ['Gari · Osteria Giappoletana',(state4.live?'':T.demo.split(' · ')[0]+' · ')+T[r.status],fmt(pretty(r.day))+' · '+r.time+' (Napoli) · '+T.guests+' '+r.n,'Via Gabriele Jannelli 550/552, Napoli','https://www.google.com/maps/search/?api=1&query='+pin].join('\n')
 }
 function shareMenu(d){
  const r=requests.find(x=>x.day===d)

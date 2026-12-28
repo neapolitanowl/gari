@@ -1,5 +1,7 @@
 # Testing the three channels
 
+This page covers the preview. The live Worker supports dish-return alerts with signed STOP. Follow [GO-LIVE.md](GO-LIVE.md) before enabling any real recipients.
+
 
 Use SETUP.md for the current Cloudflare dashboard instructions. The local command-line sender runs outside D1 and cannot enforce the deployed WhatsApp budget. The returning-dish test is separate from the older sample scheduler.
 

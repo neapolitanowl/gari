@@ -1,24 +1,26 @@
 # Gari · open preview and staff dashboard
 
+**New release** · Read [GO-LIVE.md](GO-LIVE.md) for the separate manual live workflow, data controls, and alert testing. The instructions below cover the trial.
+
 **Start with [SETUP.md](SETUP.md)** for Cloudflare, sign-in providers, the WhatsApp sandbox, maps, and the Italian walkthrough.
 
 Anyone with the workers.dev link can open the homepage, menu, reviews, map controls and booking calendar without signing in. Reservations are a simulation. The database stores trial requests, so use fictional guests. Keep external messaging disabled during public testing. The public app has a noindex directive. Anyone can still visit it.
 
 ## Updating the existing Cloudflare Worker
 
-The patch targets neapolitanowl/gari after PR #4. From a clean clone, download the patch into Downloads and run the following on macOS.
+The patch targets neapolitanowl/gari after PR #5. From a clean clone, download the patch into Downloads and run the following on macOS.
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/osteria
-git apply --check ~/Downloads/Gari-osteria.patch
-git apply --index ~/Downloads/Gari-osteria.patch
+git switch -c feat/sala-mobile
+git apply --check ~/Downloads/Gari-sala.patch
+git apply --index ~/Downloads/Gari-sala.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: add Gari staff roles, table limits, cellar, menu imports and dish alerts"
-git push -u origin feat/osteria
-gh pr create --base main --title "Gari | Sala, cantina, lavagna e accessi dello staff" --body-file PULL_REQUEST.md
+git commit -m "feat: rebuild the staff dashboard and automate dish return alerts"
+git push -u origin feat/sala-mobile
+gh pr create --base main --title "Gari | Mobile staff dashboard, booking checks, analytics and dish alerts" --body-file PULL_REQUEST.md
 ~~~
 
 If using the complete ZIP instead, copy its contents including dotfiles into the clean feature branch, then replace both git apply steps with `git add .`. Use one method only. The ZIP contains no .git metadata, environment secrets or customer data.
@@ -77,7 +79,7 @@ See [PROVIDERS.md](PROVIDERS.md) for login, feeds, data handling, and sharing. S
 - Weekly check failed runs, feed freshness, and provider delivery logs. Check actual guest receipts and opt-outs before resending. Keep test sending disabled between trials.
 - Monthly check provider limits, refresh expiring keys, test a booking on mobile, review stored data, and update the pinned Wrangler version in a branch. Review app access when staff change.
 - Before a migration export D1 privately, test restoration to a separate database, and retain a working Worker version for rollback. Keep exports outside the repo. Remove pilot data and revoke test tokens at the end.
-- For a public launch add transactional capacity and closures, verified booking ownership and reconfirmation, duplicate controls and cancellation, Google Calendar reconciliation, real customer routing, staff MFA, signed delivery callbacks, unsubscribe processing, retention and deletion procedures, and a reviewed privacy notice. Check hours, prices, allergens, photos, and permissions with Nello. Keep all staff tools behind authenticated APIs. The calendar and verification states are simulations.
+- Verify the actual service model, contact and reconfirmation procedures, privacy notice, and provider delivery before launch. The app does not synchronise Google Calendar.
 
 ## Source map
 

@@ -1,7 +1,9 @@
+import {sendReturns10} from './alerts.mjs'
 import {deliver} from './channels.mjs'
 // The trial only permits a verified, opted-in phone matching the configured test device.
 // Re-check account, subscription, publication cycle, and stock when claiming a message.
 export async function dishReturns(env){
+ if(env.GARI_MODE==='live')return sendReturns10(env)
  if(env.ALLOW_SEND!=='YES'||env.TEST_OPT_IN!=='YES'||env.ALLOW_DISH_TEST!=='YES'||
  !env.TEST_MOBILE||!/^HX[a-f0-9]{32}$/i.test(env.DISH_TEMPLATE||''))return
  const sql=(s,...v)=>env.DB.prepare(s).bind(...v)

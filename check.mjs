@@ -102,6 +102,7 @@ const storage=new Map()
 const ctx=vm.createContext({console,URL,location:{hash:''},matchMedia:()=>({matches:false}),setInterval(){},window:{scrollTo(){}},addEventListener(){},document:{documentElement:{},getElementById:()=>({}),querySelector:()=>({addEventListener(){},showModal(){}})},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:()=>new Promise(()=>{})})
 const run=x=>vm.runInContext(x,ctx)
 for(const [,file] of fs.readFileSync('web/index.html','utf8').matchAll(/<script src="(.*?\.js)"/g))run(fs.readFileSync('web/'+file,'utf8'))
+run('render()')
 assert(!run('navHome()').includes('<iframe'))
 assert(run('banner()').includes('Solo necessari'))
 run('choose({maps:true,media:false,stats:false})');assert(run('navHome()').includes('<iframe'))
@@ -127,7 +128,8 @@ for(const language of ['it','de','es','en','fr']){
  for(const fn of ['navHome','menuBoard','newspaper8','directions','loginBox']){
   assert.doesNotMatch(run(fn+'()'),/undefined|NaN/,language+' '+fn)
  }
- assert.match(run('quotePanel()'),/<blockquote[^>]*><a [^>]*href="https:/)
+ assert.doesNotMatch(run('quotePanel()'),/<blockquote[^>]*><a /)
+ assert.match(run('quotePanel()'),/<cite><a [^>]*href="https:/)
  assert.match(run('embedMap()'),/rione.svg/)
  assert.match(run('match8({name:"Tempura di gamberi"}).name'),/Falanghina/)
  assert.ok(run('tableWine8().includes(T.forAll8)'))
@@ -154,3 +156,15 @@ console.log('PASS seasonal dates, official ratings, split-line menu parsing, cel
 assert.equal(run("fromFeed9([{text:{it:'#gariweb #offerta 06/01/2027 Ramen'}}],'2027-01-05').text"),'Ramen')
 assert.equal(run("fromFeed9([{text:{it:'#evento 06/01/2027 Ramen'}}],'2027-01-07')"),undefined)
 console.log('PASS expiring social offers and event highlight')
+
+run('state4.board={items:[{name:"Furai",price:"12",active:false}]}')
+assert.equal(run('autoRows10({draft:"Furai 12",complete:true})[0].name'),'Furai')
+for(const draft of ['Furai 14','Furai 12;Furai 12','Furai 12;controlla','Nuovo 21','Furai 0']){
+ ctx.draft10=draft
+ assert(!run('autoRows10({draft:draft10,complete:true})'))
+}
+assert.equal(run('autoRows10({draft:"Gamberi € 20",complete:true,confident:true})[0].name'),'Gamberi')
+assert(!run('autoRows10({draft:"Gamberi € 20",complete:false,confident:true})'))
+assert(!run('quotePanel()').match(/<blockquote[^>]*>[^<]*<a/))
+assert(run('quotePanel()').match(/<cite><a [^>]+>[^<]*\d{4}/))
+console.log('PASS photo publishing and review gates for known, changed, new, duplicate, incomplete and ambiguous rows')
