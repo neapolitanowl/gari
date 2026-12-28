@@ -6,7 +6,7 @@ function liveAlertHelp11(){
  return '<p class="muted">'+(state4.eventsReady?L('Accedi con il cellulare verificato per ricevere le offerte.','Sign in with your verified phone for offers.','Für Angebote mit bestätigter Nummer anmelden.','Accede con un móvil verificado para recibir ofertas.','Connectez-vous avec un numéro vérifié pour les offres.'):L('Avvisi sulle offerte non attivi.','Offer alerts unavailable.','Angebotsmeldungen inaktiv.','Avisos no disponibles.','Alertes indisponibles.'))+'</p>'
 }
 function events11(){
- return (state4.board?.events||[]).filter(e=>e.date>=key(today)).sort((a,b)=>a.date.localeCompare(b.date))
+ return (state4.board?.events||[]).filter(e=>e.date>=key(today)&&(state4.staff||!closed.has(e.date))).sort((a,b)=>a.date.localeCompare(b.date))
 }
 function eventStrip11(){
  if(!enabled11('events'))return ''
@@ -22,7 +22,7 @@ function eventDetail11(){
  return `<section class="eventpage11">${home}
  <div class="poster11"><small>Gari · ${pretty(e.date)}</small><h1 lang="it">${escapeText(e.title)}</h1>
  <p lang="it">${escapeText(e.notes)}</p>
- ${e.rows.map(r=>`<div class="bar line" lang="it"><b>${escapeText(r.name)}</b><span>${r.price&&!e.price?escapeText(r.price)+' €':''}</span></div>`).join('')}
+ ${e.rows.map(r=>`<div class="bar line" lang="it"><div><b>${escapeText(r.name)}</b>${foodLabel12(r.allergens)}</div><span>${r.price&&!e.price?escapeText(r.price)+' €':''}</span></div>`).join('')}
  ${e.price?`<h3>${escapeText(e.price)} € · ${T.pp}</h3>`:''}
  ${canBook?button(T.table,"bookEvent11('"+e.date+"')"):call11()}</div></section>`
 }
@@ -38,7 +38,7 @@ function statusEvent11(id){
 }
 function upcoming11(){
  return events11().map((e,i)=>`<article class="panel11"><div class="bar"><small>${it7(e.date,{dateStyle:'long'})}</small>${e.price?escapeText(e.price)+' €':''}</div>
- <h3>${escapeText(e.title)}</h3><p>${escapeText(e.notes)}</p><p>${statusEvent11(e.id)}</p>
+ <h3>${escapeText(e.title)}</h3>${safeURL(e.source12)?ext(safeURL(e.source12),escapeText(e.network12)+(e.manual12?" · gestita dalla sala":" · automatica")):""}<p>${escapeText(e.notes)}</p><p>${statusEvent11(e.id)}</p>
  <div class="toolbar7">${button('Modifica','editEvent11('+i+')','mini7')}${button('Rimuovi','removeEvent11('+i+')','mini7')}
  ${enabled11('events')?`<a class="txt" href="#evento/${e.id}" target="_blank" rel="noopener">Apri sul sito ↗</a>`:''}</div></article>`).join('')
 }
@@ -61,7 +61,8 @@ function eventForm11(e={}){
  <div role="alert"></div><div class="toolbar7"><button class="btn" type="submit">${e.id?'Salva modifiche':'Pubblica la serata'}</button>${e.id?'<button class="mini7" type="button" onclick="editEvent11(-1)">Annulla</button>':''}</div></form>`
 }
 function eventsPanel11(){
- return `<div class="editor11"><div id="compose11">${eventForm11()}</div><div><h3>Serate in programma</h3>${upcoming11()||'<p>Quando pubblichi una serata, compare qui e in cima alla home fino alla data scelta.</p>'}
+ return `<div class="editor11"><div id="compose11">${eventForm11()}</div><div><div class="panel11"><h3>Da Instagram e Facebook</h3><p>${sala7.socialService?'Le pagine collegate si aggiornano ogni ora.':'Per il collegamento delle pagine chiedi a Dom.'} Pubblica una foto con una didascalia come questa.</p><p><b>#gariweb #evento ${plus7(sala7.today,7+(2-parse(sala7.today).getDay()+7)%7).split('-').reverse().join('/')} Cena di ramen | Dalle 20, 35 € a persona</b></p><p>Per le offerte usa #offerta. Se gli avvisi sono attivi, anche la prima pubblicazione dai social avvisa gli iscritti. Per ritirare una serata usa Rimuovi qui sotto.</p>
+ ${socialDrafts12()}${sala7.socialService?button('Controlla adesso','refresh12()','mini7'):''}</div><h3>Serate in programma</h3>${upcoming11()||'<p>Quando pubblichi una serata, compare qui e in cima alla home fino alla data scelta.</p>'}
  ${state4.board.special?`<div class="panel11">${escapeText(state4.board.special.text)}${button('Rimuovi vecchio annuncio',"manage11({action:'special',remove:true},'Annuncio rimosso.')",'mini7')}</div>`:''}</div></div>`
 }
 function editEvent11(i){byId('compose11').innerHTML=eventForm11(events11()[i]);byId('compose11').scrollIntoView({block:'start'})}
@@ -99,6 +100,7 @@ async function readEvent11(file){
  finally{if(serial===reading10)submit.disabled=false}
 }
 function publishEvent11(f){
+ if(shut(parse(f.elements.date.value))){f.querySelector('[role=alert]').textContent='La sala è chiusa. Scegli una data di apertura.';return}
  const rows=Array.from(f.querySelectorAll('[name=dish]:checked'),n=>({id:state4.board.items[+n.value].id}))
  const msg=f.querySelector('[role=alert]')
  for(const name of f.elements.lines.value.split('\n').map(v=>v.trim()).filter(Boolean)){

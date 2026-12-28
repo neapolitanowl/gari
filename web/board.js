@@ -41,7 +41,7 @@ function menuBoard(){
  ${isSample()?`<div class="event"><div><small>${T.example}</small><h2>${T.candle}</h2></div><div class="tag"><b>40 €</b><span>${T.pp}</span></div></div>
  <p class="paired">${T.paired}</p>
 
- <ol class="courses">${wines.map((wine,i)=>`<li><h3>${T['course'+(i+1)]}</h3><div>${T['detail'+(i+1)]}</div><div class="wine" ${pairings?'':'hidden'}>${glass}${wine}</div></li>`).join('')}</ol>`:activeDishes().length?'':`<p>${T.days}</p>`}
+ <ol class="courses">${sampleIds12().map(i=>`<li><h3>${T['course'+(i+1)]}</h3><div>${T['detail'+(i+1)]}</div><div class="wine" ${pairings?'':'hidden'}>${glass}${wines[i]}</div>${foodLabel12(state4.board.historic?.[i+1]?.allergens)}</li>`).join('')}</ol>`:activeDishes().length?'':`<p>${T.days}</p>`}
  <p class="muted">${T.allergy}</p><div class="flex">${button(T.table,'calendar()')}${isSample()?`<a class="txt" href="https://www.instagram.com/gari_osteria_giappoletana/p/DfDLom5x2U-/" rel="noopener" target="_blank">${T.source}</a>`:''}</div></div>
  <div class="food"><figure><img src="p11.jpg" alt="Gari · Napoli"><figcaption><span>${T.archive}</span><b>Napoli · Rione Alto</b></figcaption></figure></div></section>
  <section class="return" id="ritorni"><div class="post">${postArt()}</div>

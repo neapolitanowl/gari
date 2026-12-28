@@ -3,7 +3,7 @@ import {securitySignals,traffic,report,prune10} from './insights.mjs'
 import {ready10,stop10} from './alerts.mjs'
 import {dishReturns} from './returning.mjs'
 import {readBoard} from './assist.mjs'
-import {room} from './room.mjs'
+import {room,available12} from './room.mjs'
 import {account,auth,providers,purge,limit,visitor,displayName} from './account.mjs'
 import {refresh,translate} from './feeds.mjs'
 import {trial} from './trial.mjs'
@@ -116,7 +116,7 @@ async function handle(req,env,ctx){
   try{details=contact(req,null,cmd)}catch{return deny(400)}
   byStaff=true
   who=await visitor(env,name,true)
-  cmd={op:'visit',channel:'phone',status:'pending',day:cmd.day,slot:cmd.slot,party:cmd.party}
+  cmd={op:'visit',dining:cmd.dining,channel:'phone',status:'pending',day:cmd.day,slot:cmd.slot,party:cmd.party}
   body=JSON.stringify(cmd)
   url.searchParams.set('demo','Marco')
  }
@@ -148,6 +148,10 @@ async function handle(req,env,ctx){
   body=JSON.stringify(cmd)
  }
  if(live&&user==='staff'&&!byStaff&&post&&cmd.op!=='board')return deny()
+ if(cmd?.op==='visit'&&cmd.status!=='cancelled'){
+  if(new Date(cmd.day).getUTCDay()<2)return deny(400)
+  if(cmd.status!=='waiting'&&!available12(await room(env.DB,rome()),cmd.day,cmd.slot,cmd.party))return deny(409)
+ }
  if(live&&cmd?.op==='visit'&&cmd.status!=='cancelled'){
   const now=new Date(),time=now.toLocaleTimeString('it-IT',{timeZone:'Europe/Rome',hour:'2-digit',minute:'2-digit'})
   if(cmd.day<rome()||cmd.day>new Date(Date.parse(rome())+90*86400000).toISOString().slice(0,10)||

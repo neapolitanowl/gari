@@ -35,23 +35,29 @@ export async function sala(db,scope,cmd,setup={}){
  }
  const [people,visits,prefs]=await db.batch([
   query('SELECT account,name,provider,email,phone,joined,last_login,blocked,EXISTS(SELECT 1 FROM team9 WHERE team9.account=people7.account) AS manager FROM people7 ORDER BY last_login DESC LIMIT ?',2000),
-  query(`SELECT v.guest,v.day,v.channel,v.status,v.party,v.slot,c.phone,c.email,c.phone_ok,c.email_ok,c.checked,c.created,c.language,c.country,c.browser,c.platform,c.referral,s.net,s.client,s.region,s.screen,r.country AS area11,r.source AS source11,e.title AS eventTitle
+  query(`SELECT v.guest,v.day,v.channel,v.status,v.party,v.slot,c.phone,c.email,c.phone_ok,c.email_ok,c.checked,c.created,c.language,c.country,c.browser,c.platform,c.referral,s.net,s.client,s.region,s.screen,r.country AS area11,r.source AS source11,e.title AS eventTitle,n.ip,n.city,d.info AS food12
     FROM gari_visits v LEFT JOIN contacts8 c ON c.account=v.guest AND c.day=v.day
     LEFT JOIN signals10 s ON s.account=v.guest AND s.day=v.day AND s.stamp>?
+    LEFT JOIN guest_net12 n ON n.account=s.account AND n.day=s.day AND n.stamp>?
+    LEFT JOIN dining12 d ON d.account=v.guest AND d.day=v.day AND v.status!='cancelled' AND d.day>=?
     LEFT JOIN event_source11 e ON e.scope=v.scope AND e.guest=v.guest AND e.day=v.day
     LEFT JOIN requests11 r ON r.account=s.account AND r.day=s.day
-    WHERE v.scope=? ORDER BY v.day DESC,v.slot LIMIT 5000`,Date.now()-86400000,scope),
+    WHERE v.scope=? ORDER BY v.day DESC,v.slot LIMIT 5000`,Date.now()-86400000,Date.now()-86400000,new Date(Date.now()-86400000).toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'}),scope),
   query("SELECT guest,settings,EXISTS(SELECT 1 FROM opt11 o JOIN people7 p ON p.account=o.account WHERE o.account=guest AND '+'||ltrim(p.phone,'+')=o.phone) AS marketing FROM gari_guests WHERE scope=? AND guest!='sala'",scope)])
  const users=new Map(people.results.map(p=>[p.account,p]))
  function ensure(k){
   if(!users.has(k))users.set(k,{account:k,name:demo[k]||'Gari '+k.slice(-6),provider:demo[k]?'demo':'guest'})
   return users.get(k)
  }
- for(const v of visits.results)ensure(v.guest)
+ for(const v of visits.results){
+  ensure(v.guest)
+  v.dining=v.food12?JSON.parse(v.food12):null
+  delete v.food12
+ }
  for(const p of prefs.results){
   const f=JSON.parse(p.settings)
   // Private free-text notes never leave the guest profile.
-  Object.assign(ensure(p.guest),{lang:f.lang,offers:setup.live?!!p.marketing:!!f.offers,greetings:!!f.greetings,
+  Object.assign(ensure(p.guest),{lang:f.lang,dining:f.dining,offers:setup.live?!!p.marketing:!!f.offers,greetings:!!f.greetings,
    watches:f.watches||[],dates:f.share?(f.dates||[]).map(({type,date})=>({type,date})):[]})
  }
  decorateSignals(users,visits.results)

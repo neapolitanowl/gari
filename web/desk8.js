@@ -31,16 +31,20 @@ function manual8(){
  <label>Nome<input class="field4" name="name" required maxlength="60"></label>
  <div class="split7"><label>Telefono<input class="field4" name="phone" type="tel" placeholder="+39 …" maxlength="28"></label>
  <label>Email<input class="field4" name="email" type="email" maxlength="180"></label></div>
- <div class="triple8"><label>Data<input class="field4" type="date" required name="day" min="${sala7.today}" value="${selected7}"></label>
+ <div class="triple8"><label>Data<input class="field4" type="date" required name="day" min="${sala7.today}" value="${section7==='all'&&date12?date12:selected7}" ></label>
  <label>Ora<select class="field4" name="slot">${slots.map(t=>'<option>'+t+'</option>').join('')}</select></label>
  <label>Coperti<input class="field4" type="number" min="1" max="8" name="party" value="2" required></label></div>
- <button class="btn">Salva la richiesta</button><p role="alert"></p></form></details>`
+ ${diningForm12(null,true)}<button class="btn">Salva la richiesta</button><p role="alert"></p></form></details>`
 }
 async function phone8(f){
  const data=Object.fromEntries(new FormData(f))
- const feedback=f.querySelector('p')
+ const feedback=f.querySelector('p[role=alert]')
+ data.dining=readDining12(f)
+ if(data.dining===false)return
  if(!data.phone.trim()&&!data.email.trim()){feedback.textContent='Indica un recapito.';return}
  if(state4.live&&!free9(data.day,sala7.room)?.total){feedback.textContent='Imposta i tavoli per questa data in Calendario.';return}
+ const capacity=free9(data.day,sala7.room,data.slot)
+ if(capacity&&capacity.free<Math.ceil(+data.party/capacity.seats)){feedback.textContent='Tavoli insufficienti per questo orario. Prova un’altra ora.';return}
  if(shut(parse(data.day))||elapsed(parse(data.day),data.slot)){feedback.textContent='Scegli un orario di apertura.';return}
  f.querySelector('button').disabled=true
  try{
@@ -53,11 +57,11 @@ function menu8(){
  const board=state4.board
  return `<div class="menu8"><div class="toolbar7">${button('+ Nuovo piatto','dish8(-1)','mini7')}
  ${state4.live?'':button(board.hideSample?'Mostra menù storico':'Nascondi menù storico','sample8()','mini7')}</div>
- <p>${board.items.filter(x=>x.active).length} in lavagna · ${board.items.filter(x=>!x.active).length} in archivio</p>
+ ${historicPanel12()}<p>${board.items.filter(x=>x.active).length} in lavagna · ${board.items.filter(x=>!x.active).length} in archivio</p>
  <div class="items8">${board.items.map((d,i)=>`<article>
  <small>${d.active?'In lavagna':'Archivio'}</small><h3>${escapeText(d.name)}</h3>
  <strong>${d.price?escapeText(d.price)+' €':'Prezzo da inserire'}</strong>
- <p>${escapeText(d.description)}</p>
+ <p>${escapeText(d.description)}</p>${foodLabel12(d.allergens,true)}
  <div class="pair8">${glass} ${escapeText(match8(d,'it').name)}</div>
  <small>${state4.admin?.watched?.[d.id]?.length||0} richieste · ${d.cycle||0} pubblicazioni</small>
  ${sala7.users.some(u=>u.watches?.includes(d.id))?`<details><summary>Chi lo aspetta</summary>${sala7.users.filter(u=>u.watches?.includes(d.id)).map(u=>escapeText(u.name)).join(', ')}</details>`:''}
@@ -83,6 +87,7 @@ function dish8(i,restore=false){
  <label>Ingredienti e preparazione<textarea class="field4" name="description" maxlength="165">${escapeText(d.description)}</textarea></label>
  <label>Prezzo in euro<input class="field4" type="number" name="price" min=".01" max="999" step=".01" required value="${escapeText(d.price?.replace(',','.'))}"></label>
  <label class="tick"><input type="checkbox" name="active" ${d.active?'checked':''}> Visibile sulla lavagna</label>
+ ${codesForm12(d.allergens,true)}
  <label>Abbinamento<select name="wine" class="field4">${options9(d)}</select></label>
  <p>Vino suggerito · <output>${escapeText(match8(d,'it').name)}</output></p>
  <button class="btn">Salva</button></form>${button('Torna alla lavagna','paint7()','txt')}`,true)
@@ -90,5 +95,5 @@ function dish8(i,restore=false){
 function store8(f,i){
  const fields=Object.fromEntries(new FormData(f))
  if(state4.board.items.some((d,j)=>i!==j&&d.name.toLowerCase()===fields.name.trim().toLowerCase())){alert('Questo piatto esiste già. Modifica la voce in archivio.');return}
- save8({...fields,active:f.elements.active.checked,action:i<0?'dish':'edit',id:state4.board.items[i]?.id})
+ save8({...fields,allergens:new FormData(f).getAll('allergen').map(Number),active:f.elements.active.checked,action:i<0?'dish':'edit',id:state4.board.items[i]?.id})
 }

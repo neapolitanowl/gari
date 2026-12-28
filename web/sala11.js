@@ -23,6 +23,7 @@ function guests7(q=''){
  const cards=[]
  for(const group of all.values()){
   const hay=group.flatMap(({u})=>[u.name,u.email,u.phone,...(u.contacts||[]).flatMap(c=>[c.phone,c.email])])
+  if(term)hay.push(...sala7.visits.filter(v=>group.some(item=>item.u.account===v.guest)).map(v=>v.ip))
   if(!hay.some(x=>String(x||'').toLowerCase().includes(term)||digits.length>=4&&String(x||'').replace(/\D/g,'').includes(digits)))continue
   const reasons=[...new Set(group.flatMap(({u})=>u.links11||[]))]
   const ids=new Set(group.map(({u})=>u.account))
@@ -73,7 +74,9 @@ function health11(){
  <a href="#sala/users">Ospiti e accesso dello staff →</a></div></div></div></div>`
 }
 function reviewPanel11(){
- return `<div id="reviewError11" role="alert"></div><div class="editor11">${editor()}</div>
+ return `<div class="panel11"><div class="bar"><h3>Proposte dalle fonti</h3>${button('Aggiorna fonti','refresh12()','mini7')}</div>
+ <p>Scegli cosa aggiungere al sito. I ritagli e le recensioni originali di Gari restano al loro posto.</p><div id="inbox12" role="status">Controllo le fonti…</div>
+ <div id="google12"></div></div><div id="reviewError11"  role="alert"></div><div class="editor11">${editor()}</div>
  <details class="panel11"><summary>Controlla le fonti in pagina</summary>${allReviews().map(([line,who,where,url])=>`<p>${ext(url,where)} · ${who}<br>${line}</p>`).join('')}
  ${currentPress().map(([who,date,url,title])=>`<p>${ext(url,title)} · ${who} · ${date}</p>`).join('')}</details>`
 }

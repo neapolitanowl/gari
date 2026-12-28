@@ -1,3 +1,5 @@
+import {selectGoogle12,select12,news12} from './editorial12.mjs'
+import {syncSocial12} from './social12.mjs'
 // Only authorised restaurant accounts and operator-approved syndication feeds.
 const clean=(x,n=220)=>typeof x==='string'?x.replace(/\s+/g,' ').trim().slice(0,n):''
 function link(s,domains=[]){
@@ -56,28 +58,39 @@ export async function refresh(env){
  if(env.IG_TOKEN&&/^\d+$/.test(env.IG_ID))tasks.push(['Instagram',async()=>interesting((await data('https://graph.instagram.com/'+version+'/'+env.IG_ID+'/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=12',{Authorization:'Bearer '+env.IG_TOKEN})).data,'Instagram',env.SOCIAL_MODE)])
  if(env.FB_TOKEN&&/^\d+$/.test(env.FB_PAGE_ID))tasks.push(['Facebook',async()=>interesting((await data('https://graph.facebook.com/'+version+'/'+env.FB_PAGE_ID+'/posts?fields=message,created_time,full_picture,permalink_url&limit=12',{Authorization:'Bearer '+env.FB_TOKEN})).data,'Facebook',env.SOCIAL_MODE)])
  if(link(env.EDITORIAL_URL))tasks.push(['editorial',async()=>curate((await data(env.EDITORIAL_URL,env.EDITORIAL_TOKEN?{Authorization:'Bearer '+env.EDITORIAL_TOKEN}:{})).entries)])
- const old=await getRows(env),report={}
+ if(link(env.REVIEW_FEED_URL))tasks.push(['inbox',async()=>curate((await data(env.REVIEW_FEED_URL,env.REVIEW_FEED_TOKEN?{Authorization:'Bearer '+env.REVIEW_FEED_TOKEN}:{})).entries)])
+ if(env.PRESS_SITES!=='off')tasks.push(['stampa',async()=>news12(env,data)])
+ const old=await getRows(env),report={},social=[]
  for(const [name,read] of tasks){
  try{
- const result=await read()
- await translate(result,env,JSON.parse(old.find(x=>x.source===name)?.payload||'[]'))
+ let result=await read()
+ if(name==='stampa'){
+  const prev=JSON.parse(old.find(x=>x.source===name)?.payload||'[]')
+  result=[...result,...prev.filter(p=>!result.some(e=>e.url===p.url))].slice(0,40)
+ }
+ if(name!=='stampa')await translate(result,env,JSON.parse(old.find(x=>x.source===name)?.payload||'[]'))
  await env.DB.batch([env.DB.prepare('INSERT OR REPLACE INTO sources6 (source,payload,updated) VALUES(?,?,?)').bind(name,JSON.stringify(result),Date.now())])
+ if(name==='Facebook'||name==='Instagram')social.push(...result)
  report[name]=result.length
  }catch{report[name]='errore'}
  }
+ if(social.length){
+  try{const n=await syncSocial12(env,social);if(n)report.Serate=n}catch{report.Serate='errore'}
+ }
  return report
 }
-export async function content(env){
- const enabled=new Set([env.IG_TOKEN?'Instagram':'',env.FB_TOKEN?'Facebook':'',env.EDITORIAL_URL?'editorial':''])
- const rows=(await getRows(env)).filter(x=>enabled.has(x.source)).flatMap(x=>JSON.parse(x.payload))
+export async function content(env,staff=false){
+ const enabled=new Set([env.IG_TOKEN?'Instagram':'',env.FB_TOKEN?'Facebook':'',env.EDITORIAL_URL?'editorial':'',env.REVIEW_FEED_URL?'inbox':'',env.PRESS_SITES==='off'?'':'stampa'])
+ const rows=(await getRows(env)).filter(x=>enabled.has(x.source)).flatMap(x=>JSON.parse(x.payload).map(r=>({...r,legacy12:x.source==='editorial'})))
  const seen=new Set()
  const posts=rows.filter(r=>!r.kind).sort((a,b)=>b.date.localeCompare(a.date)).filter(x=>{
  const key=x.text.it.toLowerCase().slice(0,55);if(seen.has(key))return false;seen.add(key);return true
  })
- return {posts,reviews:rows.filter(x=>x.kind==='review'),press:rows.filter(x=>x.kind==='article'),google:!!(env.PLACES_KEY&&env.PLACE_ID)}
+ const chosen=await select12(env,rows.filter(x=>x.kind),staff)
+ return {posts,reviews:chosen.filter(x=>x.kind==='review'),press:chosen.filter(x=>x.kind==='article'),google:!!(env.PLACES_KEY&&env.PLACE_ID)}
 }
-export async function googleReviews(env,lang){
+export async function googleReviews(env,lang,staff=false){
  if(!env.PLACES_KEY||!env.PLACE_ID||!['it','en','de','es','fr'].includes(lang))throw Error()
  const result=await data('https://places.googleapis.com/v1/places/'+encodeURIComponent(env.PLACE_ID)+'?languageCode='+lang,{'X-Goog-Api-Key':env.PLACES_KEY,'X-Goog-FieldMask':'rating,userRatingCount,reviews,googleMapsUri,attributions'})
- return {rating:result.rating,count:result.userRatingCount,url:link(result.googleMapsUri),attributions:result.attributions||[],reviews:result.reviews||[]}
+ return {rating:result.rating,count:result.userRatingCount,url:link(result.googleMapsUri),attributions:result.attributions||[],reviews:await selectGoogle12(env,result.reviews||[],staff)}
 }

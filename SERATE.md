@@ -1,15 +1,17 @@
 # Gari | Events and the new staff pages
 
+**Current release** · [Tavoli, ospiti e pubblicazione](TAVOLI.md)
+
 ## Try the update on gari-prova
 
-Use a clean checkout of [neapolitanowl/gari](https://github.com/neapolitanowl/gari) on main after PR #6 (33f6e3855f64) and Node.js 24. Back up the D1 database privately first. From the repository root, with the patch in Downloads, run
+Use a clean checkout of [neapolitanowl/gari](https://github.com/neapolitanowl/gari) on main after PR #7 (dd848f2df1d1) and Node.js 24. Back up the D1 database privately first. From the repository root, with the patch in Downloads, run
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/serate
-git apply --check ~/Downloads/Gari-serate.patch
-git apply --index ~/Downloads/Gari-serate.patch
+git switch -c feat/tavoli
+git apply --check ~/Downloads/Gari-tavoli.patch
+git apply --index ~/Downloads/Gari-tavoli.patch
 git diff --cached --check
 npm test
 ~~~
@@ -18,9 +20,9 @@ After a successful test run, review the staged files and push
 
 ~~~sh
 git diff --cached --stat
-git commit -m "feat: publish event menus and simplify the Gari staff dashboard"
-git push -u origin feat/serate
-gh pr create --base main --title "Gari | Event menus, WhatsApp alerts, guest checks, and interactive reports" --body-file PULL_REQUEST.md
+git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
+git push -u origin feat/tavoli
+gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
 ~~~
 
 GitHub CLI is optional. You can paste PULL_REQUEST.md in GitHub. For the full ZIP, copy the contents of gari/ including hidden files into the clean feature branch and replace both git apply commands with `git add -A`. Use one method only.
@@ -57,7 +59,7 @@ Only recognised dishes with matching prices can publish directly with the defaul
 
 ## Booking checks and data
 
-The form explains automatic duplicate checks without a separate checkbox. Country and region are approximate. Browser and OS families, screen size band, referral category, and a keyed network code are used for up to 24 hours for submitted web requests. Expired signals are excluded from matching and removed by the hourly job. The app stores no raw IP or full referring URL in those records. Separate analytics still require the visitor’s choice.
+The form explains automatic duplicate checks without a separate checkbox. Country and region are approximate. Browser and OS families, screen size band, referral category, and a keyed network code are used for up to 24 hours for submitted web requests. Expired signals are excluded from matching and removed by the hourly job. The dashboard also shows the Cloudflare IP and approximate city when available for that period. Full referring URLs are excluded. Separate analytics still require the visitor’s choice.
 
 Shared contacts or a recent network match group profiles for staff, even if names differ. Similar software and screen settings on another network are weaker suggestions. Staff can check individual bookings. Identity, access rights, and consents remain separate. Review the updated purpose, lawful basis, retention, deletion process, and notice with the operator before live use. Include event_source11 in booking erasure, opt11 in subscription removal, and sends11 in the message log retention policy. The application prunes sends11 after 30 days.
 

@@ -1,16 +1,17 @@
-function free9(k,room){
+function free9(k,room,slot){
  const config=room?.limits?.[k]||room?.limits?.['*']
- return config?{...config,free:Math.max(0,config.total-(room.used[k]||0))}:null
+ return config?{...config,free:Math.max(0,config.total-((slot?room.bySlot?.[k]?.[slot]:room.used[k])||0))}:null
 }
 function capacity9(){
  const a=free9(selected7,sala7.room)
- return `<section class="room9"><small>Servizio serale</small><h3>${a?a.free+' tavoli liberi su '+a.total:'Imposta i tavoli'}</h3>
+ return `<section class="room9"><small>Servizio serale</small><h3>${a?a.total+' tavoli · '+a.seats+' posti ciascuno':'Imposta i tavoli'}</h3>
+ ${a&&!shut(parse(selected7))?`<div class="tabletimes12">${slots.map(s=>`<span>${s}<b>${free9(selected7,sala7.room,s).free} liberi</b></span>`).join('')}</div>`:''}
  <details ${a?'':'open'}><summary>Modifica disponibilità</summary>
- <p>Un servizio a sera. I gruppi più grandi occupano più tavoli. Solo le conferme impegnano i posti.</p>
+ <p>Ogni tavolo resta occupato per due ore. I gruppi più grandi occupano più tavoli. Solo le conferme impegnano i posti.</p>
  <form onsubmit="event.preventDefault();saveCapacity9(this)">
  <label>Tavoli totali<input name="total" class="field4" min="0" max="100" required type="number" value="${a?.total??''}"></label>
  <label>Posti per tavolo<input name="seats" class="field4" min="1" max="8" required type="number" value="${a?.seats??4}"></label>
- <select class="field4" name="target"><option value="day">Solo questa sera</option><option value="all">Tutte le sere senza eccezioni</option></select>
+ <select class="field4" aria-label="Applica a" name="target">${shut(parse(selected7))?'':'<option value="day">Solo questa sera</option>'}<option value="all" ${!a||a.day==='*'?'selected':''}>Tutte le sere salvo eccezioni</option></select>
  <button class="btn">Salva tavoli</button></form></details></section>`
 }
 function saveCapacity9(f){
@@ -155,7 +156,7 @@ function fromFeed9(posts,now){
 }
 function offer9(){
  const pinned=state4.board?.special,now=key(today)
- const special=pinned&&pinned.end>=now?pinned:enabled11('social')&&fromFeed9(updates.posts||[],now)
+ const special=pinned&&pinned.end>=now?pinned:null
  if(!special)return ''
  return `<aside class="offer9" lang="it"><small>Gari · ${dt(parse(special.end),{dateStyle:'long'})}</small><p>${escapeText(special.text)}</p>${button(T.table,'calendar()','outline')}</aside>`
 }

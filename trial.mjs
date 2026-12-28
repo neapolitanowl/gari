@@ -1,5 +1,6 @@
 import {limit,aggregate} from './account.mjs'
 import {deliver,missingWA} from './channels.mjs'
+import {moderate12} from './editorial12.mjs'
 import {content,refresh,googleReviews} from './feeds.mjs'
 const json=(d,status=200)=>Response.json(d,{status,headers:{'cache-control':'no-store'}})
 function channels(e){
@@ -19,9 +20,11 @@ export async function trial(req,env,user,url,body){
  if(p==='/trial/google'&&req.method==='POST'){
  if(body?.consent!==true)return json({},400)
  if(!await limit(req,env,'maps',4))return json({},429)
- return json(await googleReviews(env,body.lang))
+ return json(await googleReviews(env,body.lang,user==='staff'&&body.moderate===true))
  }
  if(user!=='staff')return json({},403)
+ if(p==='/trial/inbox'&&req.method==='GET')return json(await content(env,true))
+ if(p==='/trial/choice'&&req.method==='POST')return (await moderate12(env,body))?json({ok:true}):json({},400)
  if(p==='/trial/status'&&req.method==='GET'){
  const [counts,sources]=await env.DB.batch([env.DB.prepare('SELECT event,dimension,value,sum(total) AS n FROM counts6 WHERE day>? GROUP BY event,dimension,value').bind(new Date(Date.now()-30*864e5).toISOString().slice(0,10)),env.DB.prepare('SELECT source,updated FROM sources6 WHERE updated>?').bind(0)])
  return json({channels:channels(env),counts:counts.results,sources:sources.results})

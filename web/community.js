@@ -13,11 +13,11 @@ function safeURL(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.user
 function localise(t){return escapeText(t?.[lang]||t?.it||'')}
 function allReviews(){
  const extra=[...(state4.board?.editorial||[]),...updates.reviews].filter(x=>x.kind==='review'&&safeURL(x.url)&&x.text?.it)
- return [...extra.slice(0,6),...seedReviews].map((x,i)=>[localise(x.text),escapeText(x.who),escapeText(x.where)+(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?' · '+x.date.split('-').reverse().join('/'):''),safeURL(x.url),x.pic??(i%photos.length),escapeText(x.text.it),x.text[lang]?lang:'it'])
+ return [...extra.slice(0,40),...seedReviews].map((x,i)=>[localise(x.text),escapeText(x.who),escapeText(x.where)+(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?' · '+x.date.split('-').reverse().join('/'):''),safeURL(x.url),x.pic??(i%photos.length),escapeText(x.text.it),x.text[lang]?lang:'it'])
 }
 function currentPress(){
  const newer=[...(state4.board?.editorial||[]),...updates.press].filter(x=>x.kind==='article'&&safeURL(x.url)&&x.title?.it)
- return [...newer.slice(0,6).map(x=>[escapeText(x.where),escapeText(x.date),safeURL(x.url),localise(x.title),localise(x.text)]),...press()]
+ return [...newer.slice(0,40).map(x=>[escapeText(x.where),escapeText(x.date),safeURL(x.url),localise(x.title),localise(x.text)]),...press()]
 }
 function sourceNote(original,code){
  if(lang==='it'||code==='it')return ''
@@ -53,17 +53,24 @@ function livePhotoArt(){
  return `<div class="festive"><small>${escapeText(p.where)} · ${escapeText(p.date)}</small>${permissions.media&&safeURL(p.image)?`<img class="journalImage" referrerpolicy="no-referrer" src="${safeURL(p.image)}" alt="Gari">`:''}<p>${localise(p.text).slice(0,210)}</p>${ext(safeURL(p.url),T.original,'')}</div>`
 }
 let sharing=null
+const address12='Via Gabriele Jannelli 550/552, 80131 Napoli NA, Italia'
+const restaurant12='Gari Osteria Giappoletana'
 function shareLine(r){
- return ['Gari · Osteria Giappoletana',(state4.live?'':T.demo.split(' · ')[0]+' · ')+T[r.status],fmt(pretty(r.day))+' · '+r.time+' (Napoli) · '+T.guests+' '+r.n,'Via Gabriele Jannelli 550/552, Napoli','https://www.google.com/maps/search/?api=1&query='+pin].join('\n')
+ const site=(location.origin||'')+'/'
+ return [restaurant12,(state4.live?'':T.demo.split(' · ')[0]+' · ')+T[r.status],fmt(pretty(r.day))+' · '+r.time+' (Napoli) · '+T.guests+' '+r.n,address12,site,'Instagram · @gari_osteria_giappoletana','Facebook · @garisushinapoli','https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(restaurant12+', '+address12)].join('\n')
 }
 function shareMenu(d){
  const r=requests.find(x=>x.day===d)
  if(!r)return
  sharing=shareLine(r)
- show(T.shareDinner,`<div class="chat">${escapeText(sharing)}</div><p class="muted">${T.shareHelp}</p>
- <a class="btn wide6" target="_blank" rel="noreferrer" href="https://wa.me/?text=${encodeURIComponent(sharing)}">WhatsApp</a>
- ${button('Messenger',"phoneShare(false)",'outline')}${button('Instagram',"phoneShare(true)",'outline')}
- ${button(T.copyIt,"copyShare()","outline")}${button(T.card,"getCard()","outline")}<p id="shareState" role="status"></p>`)
+ const preview=URL.createObjectURL(cardFile())
+ const help=L('Scegli l’app e gli amici dal menù di condivisione. Se il dispositivo non supporta le foto, scarica la cartolina e allegala alla chat.','Choose an app and friends from the share sheet. If photo sharing is unavailable, download the card and attach it to your chat.','Wähle App und Freunde. Falls Bildteilen nicht möglich ist, lade die Karte herunter und hänge sie an.','Elige la aplicación y los amigos. Si no puedes compartir imágenes, descarga y adjunta la tarjeta.','Choisissez l’application et les amis. Si le partage d’images est indisponible, téléchargez et joignez la carte.')
+ show(T.shareDinner,`<img class="share12" alt="${escapeText(sharing.split('\n').slice(0,4).join(' · '))}" src="${preview}"><p>${help}</p>
+ ${button('WhatsApp · Messenger · Instagram',"phoneShare(true)",'btn')}
+ ${button(T.copyIt,"copyShare()","outline")}${button(T.card,"getCard()","outline")}
+ <a class="txt" target="_blank" rel="noreferrer" href="https://wa.me/?text=${encodeURIComponent(sharing)}">WhatsApp · ${L('Solo testo','Text only','Nur Text','Solo texto','Texte seul')}</a>
+ <p id="shareState" role="status"></p>`)
+ dlg.addEventListener('close',()=>URL.revokeObjectURL(preview),{once:true})
 }
 async function copyShare(){try{await navigator.clipboard.writeText(sharing);byId('shareState').textContent=T.copied}catch{byId('shareState').textContent=T.selectIt}}
 function cardFile(){
@@ -74,17 +81,21 @@ function cardFile(){
  const lines=sharing.split('\n')
  ctx.font='64px Chalk, cursive';ctx.fillText(L('Ci vediamo da Gari?','Meet at Gari?','Treffen wir uns bei Gari?','¿Nos vemos en Gari?','On se retrouve chez Gari ?'),540,550,930)
  lines[2].split(' · ').forEach((s,i)=>{ctx.font=i===1?'108px Barlow, sans-serif':'58px Barlow, sans-serif';ctx.fillText(s,540,[700,838,925][i],960)})
- ctx.font='36px DM, sans-serif';ctx.fillText(lines[3],540,1090,950);ctx.fillText(lines[1],540,1210,950)
+ ctx.font='36px DM, sans-serif';ctx.fillText(lines[3],540,1040,990);ctx.fillText(lines[1],540,428,960)
+ ctx.fillRect(170,1090,740,2)
+ ctx.font='bold 38px DM, sans-serif';ctx.fillText(lines[4],540,1160,975)
+ ctx.font='31px DM, sans-serif';ctx.fillText(lines[5],540,1234,975);ctx.fillText(lines[6],540,1283,975)
  const bytes=Uint8Array.from(atob(cv.toDataURL('image/png').split(',')[1]),c=>c.charCodeAt(0))
  return new File([bytes],'gari-napoli.png',{type:'image/png'})
 }
 function getCard(){const u=URL.createObjectURL(cardFile()),a=document.createElement('a');a.href=u;a.download='gari-napoli.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-async function phoneShare(image){
+async function phoneShare(){
  try{
- const data=image?{files:[cardFile()]}:{text:sharing}
- if(navigator.share&&(!navigator.canShare||navigator.canShare(data)))await navigator.share(data)
- else if(image)getCard();else await copyShare()
- }catch(e){if(e.name!=='AbortError')byId('shareState').textContent=T.shareHelp}
+  const files=[cardFile()],both={files,text:sharing}
+  if(navigator.share&&navigator.canShare?.({files})){
+   await navigator.share(navigator.canShare(both)?both:{files})
+  }else getCard()
+ }catch(e){if(e.name!=='AbortError'){getCard();byId('shareState').textContent=T.shareHelp}}
 }
 function googleButton(){
  if(!updates.google)return ''
@@ -97,8 +108,9 @@ async function readGoogle(){
  const result=await api6('/trial/google',{lang,consent:true})
  const url=safeURL(result.url)
  if(!url)throw Error()
+ if(!result.reviews.length){el.textContent=L('Nessuna recensione selezionata al momento.','No reviews selected yet.','Derzeit keine Auswahl.','Sin reseñas seleccionadas.','Aucun avis sélectionné.');return}
  const link=(u,label)=>safeURL(u)?ext(safeURL(u),escapeText(label),''):escapeText(label)
- const note=L('Ordine di pertinenza. Google non verifica le recensioni ma controlla quelle false.','Relevance order. Google checks for fake reviews but does not verify reviews.','Nach Relevanz. Google prüft auf Fälschungen, verifiziert Rezensionen aber nicht.','Por relevancia. Google detecta reseñas falsas pero no verifica las opiniones.','Par pertinence. Google détecte les faux avis mais ne vérifie pas les avis.')
+ const note=L('Selezione di Gari · ','Gari selection · ','Auswahl von Gari · ','Selección de Gari · ','Sélection de Gari · ')+L('Ordine di pertinenza. Google non verifica le recensioni ma controlla quelle false.','Relevance order. Google checks for fake reviews but does not verify reviews.','Nach Relevanz. Google prüft auf Fälschungen, verifiziert Rezensionen aber nicht.','Por relevancia. Google detecta reseñas falsas pero no verifica las opiniones.','Par pertinence. Google détecte les faux avis mais ne vérifie pas les avis.')
  el.innerHTML='<h3>'+ext(url,'Google Maps','')+(result.rating&&result.count?' · '+Number(result.rating).toLocaleString(lang)+' / 5 ★ ('+Number(result.count)+')':'')+'</h3><p>'+note+'</p>'+result.attributions.map(a=>link(a.providerUri,a.provider)).join(' · ')+result.reviews.map(r=>{
  const a=r.authorAttribution||{},photo=safeURL(a.photoUri)
  const diff=r.text?.text!==r.originalText?.text

@@ -19,7 +19,7 @@ mini|Mappa|Map|Karte|Mapa|Plan
 prev|Precedente|Previous|Zurück|Anterior|Précédent
 forward|Successiva|Next|Weiter|Siguiente|Suivant
 social|Dal diario di Nello|Nello’s journal|Nellos Tagebuch|El diario de Nello|Le carnet de Nello
-nowOpen|Aperti il 26, 28, 29 e 30 dicembre|Open 26, 28, 29 and 30 December|Geöffnet am 26., 28., 29. und 30. Dezember|Abrimos el 26, 28, 29 y 30 de diciembre|Ouvert les 26, 28, 29 et 30 décembre
+nowOpen|La domenica e il lunedì riposiamo|Closed on Sundays and Mondays|Sonntag und Montag Ruhetag|Cerramos domingos y lunes|Fermé le dimanche et le lundi
 nello|Nello Laezza in osteria|Nello Laezza at Gari|Nello Laezza bei Gari|Nello Laezza en Gari|Nello Laezza chez Gari
 pan|Dalla cucina|From the kitchen|Aus der Küche|De la cocina|En cuisine
 room|In sala|Dining room|Im Gastraum|En la sala|En salle
@@ -54,7 +54,7 @@ function cycle(v,automatic=false){
  cover.innerHTML=quotePanel()
  if(!automatic)cover.querySelectorAll('.arrows button')[v>0?1:0].focus({preventScroll:true})
 }
-function spotlights(){if(!isSample()&&!activeDishes().length)return "";return `<section class="section spot"><small>${isSample()?T.example:T.menu}</small><div class="bar"><h2>${T.quick}</h2><a class="txt" href="#lavagna">${T.whole}</a></div><div class="trio">${[...activeDishes().map(x=>[htmlText(x.name),htmlText(x.description||T.menu)+' · '+x.price+' €']),...(isSample()?[1,2,4]:[]).map(i=>[T['course'+i],T['detail'+i]])].slice(0,3).map(([name,detail])=>`<article><h3>${name}</h3>${detail}</article>`).join('')}</div></section>`}
+function spotlights(){if(!isSample()&&!activeDishes().length)return "";return `<section class="section spot"><small>${isSample()?T.example:T.menu}</small><div class="bar"><h2>${T.quick}</h2><a class="txt" href="#lavagna">${T.whole}</a></div><div class="trio">${[...activeDishes().map(x=>[htmlText(x.name),htmlText(x.description||T.menu)+' · '+x.price+' €']),...(isSample()?sampleIds12().map(i=>i+1):[]).map(i=>[T['course'+i],T['detail'+i]])].slice(0,3).map(([name,detail])=>`<article><h3>${name}</h3>${detail}</article>`).join('')}</div></section>`}
 function daily(){return Math.floor(Date.parse(key(today))/86400000)}
 function gallery(){const ix=daily()%photos.length,g=photoApproved&&visitorPhoto
 return `<section class="section photo-grid" id="gallery"><div class="bar"><h2>${T.gallery}</h2>${button(T.submit,'suggest()','txt')}</div><div class="wall"><button class="bigpic" onclick="lightbox(${g?-1:ix})">${g?`<img src="${g.url}" alt="${T.photo}">`:picTag(ix,'loading="lazy"')}<div><strong>${T.photo}</strong><br>${g?htmlText(g.by):T.shelf}</div></button>${photos.map((p,i)=>i===ix&&!g?'':`<button onclick="lightbox(${i})">${picTag(i,'loading="lazy"')}</button>`).join('')}</div></section>`}
@@ -66,8 +66,8 @@ function suggest(){show(T.submit,`<p>${T.upload}</p><form id="suggest"><input re
  if(visitorPhoto)URL.revokeObjectURL(visitorPhoto.url);visitorPhoto={url,by:form.elements.by.value.trim()||'Gari'};photoApproved=false;render();show(T.submit,`<p>${T.staged}</p>${button(T.close,'dlg.close()')}`)}}
 function moderate(){if(!visitorPhoto)return '';return `<h3>Foto proposta</h3><div class="light"><img src="${visitorPhoto.url}" alt="Foto proposta"></div>${htmlText(visitorPhoto.by)}${button(photoApproved?'Ritira dalla galleria':'Approva per la prova','photoApproved=!photoApproved;render();owner()','outline')}${button('Elimina la proposta','URL.revokeObjectURL(visitorPhoto.url);visitorPhoto=null;photoApproved=false;render();owner()','outline')}`}
 function voices(){
- return `<section id="voices" class="section voices"><div><h2>${T.voices}</h2><p class="muted">${T.picked}</p><div class="sourceLinks">${ext(trip,'Tripadvisor')}${ext(slurp,'Sluurpy')}${ext('https://restaurantguru.it/Gari-Sushi-Naples','Restaurant Guru')}</div>${allReviews().map(([line,who,where,url,,original,code])=>`<blockquote lang="${code}">«${line}»<cite>${who} · ${ext(url,where,'')}</cite>${sourceNote(original,code)}</blockquote>`).join('')}${googleButton()}</div><div><small>${T.paper}</small>${currentPress().map(([who,date,url,title,copy])=>`<article><small>${who} · ${date}</small><h3>${title}</h3><p>${copy}</p>${ext(url,T.original)}</article>`).join('')}</div></section>`}
-const posts=[{id:'DhVHKDTR09r',date:'2026-12-24',expires:'2026-12-30',link:'https://www.instagram.com/gari_osteria_giappoletana/reel/DhVHKDTR09r/',theme:'feste',open:['2026-12-28']},{date:'2026-10-28',link:'https://www.instagram.com/gari_osteria_giappoletana/p/DfDLom5x2U-/',theme:'candle',expires:'2026-11-02'}]
+ return `<section id="voices" class="section voices"><div><h2>${T.voices}</h2><p class="muted">${T.picked}</p><div class="sourceLinks">${ext(trip,'Tripadvisor')}${ext(slurp,'Sluurpy')}${ext('https://restaurantguru.it/Gari-Sushi-Naples','Restaurant Guru')}</div>${allReviews().map(([line,who,where,url,,original,code])=>`<blockquote lang="${code}">«${line}»<cite>${who} · ${ext(url,where,'')}</cite>${sourceNote(original,code)}</blockquote>`).join('')}${googleButton()}</div><div><small>${T.paper}</small>${currentPress().map(([who,date,url,title,copy])=>`<article class="cut12"><small>${who} · ${date}</small><h3>${title}</h3><p>${copy}</p>${ext(url,T.original)}</article>`).join('')}</div></section>`}
+const posts=[{id:'DhVHKDTR09r',date:'2026-12-24',expires:'2026-12-30',link:'https://www.instagram.com/gari_osteria_giappoletana/reel/DhVHKDTR09r/',theme:'feste'},{date:'2026-10-28',link:'https://www.instagram.com/gari_osteria_giappoletana/p/DfDLom5x2U-/',theme:'candle',expires:'2026-11-02'}]
 function newest(){return posts.filter(x=>x.date<=key(today)).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 let draftArt=null
 function postArt(){
@@ -80,7 +80,7 @@ function navigate(){
  if(dlg.open)dlg.close()
  if(state4.staff&&onDesk10()){
   section7=readSection10()
-  if(sala7&&rootEl.querySelector?.('.desk7')&&!['all','day','users','report','status'].includes(section7))paint7()
+  if(sala7&&rootEl.querySelector?.('.desk7')&&!['all','day','users','report','status','events','menu','setup','closed'].includes(section7))paint7()
   else dashboard7()
   window.scrollTo(0,0);return
  }

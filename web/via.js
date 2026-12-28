@@ -15,7 +15,7 @@ const pin='40.8627828,14.216701',embed='https://www.google.com/maps/embed?pb=!1m
 const byId=id=>document.getElementById(id)
 function directions(){return `<section class="section visit" id="directions"><div><small>Rione Alto · Napoli</small><h2>${T.find}</h2><p>Via Gabriele Jannelli 550/552, 80131 Napoli<br>${T.days}<br><a href="tel:+3908119912033">081 1991 2033</a></p>
  <form id="trip" onsubmit="event.preventDefault();route()"><label for="origin">${T.start}</label><input required maxlength="155" autocomplete="off" id="origin" type="text" placeholder="Piazza Garibaldi, Napoli" oninput="modeChange()"><button type="button" class="txt gps" onclick="locate()">${T.gps}</button><div class="flex"><label><input type="radio" name="road" value="r" onchange="modeChange()">${T.transport}</label><label><input type="radio" name="road" value="d" checked onchange="modeChange()">Taxi</label></div>
- <p class="muted">${T.sharing}</p><button class="btn">${T.route}</button><p id="msg" role="status"></p></form>
+ <p class="muted">${T.sharing} ${ext('https://www.openstreetmap.org/copyright','© OpenStreetMap')} · ${ext('https://www.geoapify.com/','Geoapify')} ${L('(se attivo)','(if enabled)','(falls aktiv)','(si se activa)','(si activé)')}</p><button class="btn">${T.route}</button><p id="msg" role="status"></p></form>
  <div id="metro" hidden><p>${T.station} <b>1,50 €</b> · ${ext('https://www2.anm.it/images/stories/tabella_principali_tariffe_maggio_24.pdf','ANM')}</p></div>
  <div hidden id="taxi"><h3>${T.fare}</h3><label><input id="dark" type="checkbox" onchange="meter()">${T.late}</label>
  <output id="fare"></output><p class="muted">${T.calc} ${ext('https://static-www.comune.napoli.it/wp-content/uploads/2025/05/Tariffario_Taxi.pdf','Comune di Napoli')}</p></div>
@@ -24,6 +24,11 @@ let road8=null,routeId8=0
 function taxi8(metres,late){return Math.max(5,(late?7.50:4)+.05*Math.floor(metres/42))}
 function meter(){
  if(!road8)return
+ if(road8.high!=null){
+  const late=byId('dark').checked
+  byId('fare').textContent='≈ '+Math.floor(taxi8(road8.low,late))+' – '+Math.ceil(taxi8(road8.high,late))+' €'
+  return
+ }
  const cost=taxi8(road8.metres,byId('dark').checked)
  byId('fare').textContent='≈ '+new Intl.NumberFormat(lang,{style:'currency',currency:'EUR'}).format(cost)
 }
@@ -56,8 +61,17 @@ async function route(){
   const data=await api6('/api/route',{origin})
   if(id!==routeId8||!msg.isConnected)return
   road8=data
+  if(data.partial)data.label+=' ('+L('civico non trovato','house number not found','Hausnummer nicht gefunden','número no localizado','numéro introuvable')+')'
+  if(data.straight!=null){
+   msg.textContent=data.label+' · '+data.straight.toLocaleString(lang,{maximumFractionDigits:1})+' km '+L('in linea d’aria. Percorso stradale non disponibile.','straight line. Road route unavailable.','Luftlinie. Straßenroute nicht verfügbar.','en línea recta. Ruta no disponible.','à vol d’oiseau. Itinéraire indisponible.')
+   if(data.high!=null){
+    msg.textContent+=' '+L('Stima orientativa, senza traffico','Rough estimate without traffic','Grobe Schätzung ohne Verkehr','Estimación sin tráfico','Estimation hors circulation')+' · '+Math.max(1,Math.floor(data.low/500))+'–'+Math.max(2,Math.ceil(data.high/250))+' min'
+    byId('taxi').hidden=false;meter()
+   }
+   return
+  }
   msg.textContent=data.label+' · '+(data.metres/1000).toLocaleString(lang,{maximumFractionDigits:1})+' km · ≈ '+Math.ceil(data.seconds/60)+' min'
   byId('taxi').hidden=data.metres>35000
   meter()
- }catch{if(id===routeId8)msg.textContent=T.noRoute8}
+ }catch(error){if(id===routeId8)msg.textContent=error.status===429?L('Troppe richieste. Riprova tra poco.','Try again shortly.','Bitte später erneut versuchen.','Vuelve a intentarlo en breve.','Réessayez dans un instant.'):L('Prova con via, numero e comune, oppure usa la posizione.','Try the street, house number and town or use your location.','Straße, Hausnummer und Ort oder Standort verwenden.','Prueba con calle, número y ciudad o usa tu ubicación.','Essayez rue, numéro et ville ou utilisez votre position.')}
 }

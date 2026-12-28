@@ -1,16 +1,32 @@
+export const newBoard12=live=>live?{version:0,closed:[],hideSample:true,items:[]}:{version:0,closed:[],items:[{id:'dish',name:'Ramen con gallo affumicato e gamberone',price:'24'},{id:'dish2',name:'Polpo affumicato e confettura di rose',price:''},{id:'tarallo',name:'Tarallalero',price:''},{id:'furai',name:'Mozzarella furai',price:''}]}
 export const canonical=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
 const str=(s,n)=>typeof s==='string'&&s.trim().length<=n?s.trim():''
 const money=s=>typeof s==='string'&&/^\d{1,3}([.,]\d{1,2})?$/.test(s)&&Number(s.replace(',','.'))>0?s.replace(',','.'):''
+export function allergenCodes(v){
+ if(!Array.isArray(v)||v.length>14||v.some(i=>!Number.isInteger(i)||i<0||i>=14))throw Error('allergens')
+ return [...new Set(v)].sort((a,b)=>a-b)
+}
 export function updateCatalog(board,a,today){
  const wines=board.wines??=[]
- if(a.action==='service'){
+ if(a.action==='historic'){
+  if(!Number.isInteger(a.course)||a.course<1||a.course>5||typeof a.active!=='boolean')return false
+  if(board.hideSample&&a.active){
+   board.historic=Object.fromEntries([1,2,3,4,5].map(i=>[i,{...board.historic?.[i],active:false}]))
+  }
+  try{(board.historic??={})[a.course]={active:a.active,allergens:allergenCodes(a.allergens||[])}}catch{return false}
+  if(a.active)board.hideSample=false
+ }else if(a.action==='service'){
   if(!['booking','photos','events','promos','stats','dishes','social'].includes(a.key)||typeof a.enabled!=='boolean')return false
   board.services={...board.services,[a.key]:a.enabled}
  }else if(a.action==='event'){
   const list=(board.events||[]).filter(e=>e.date>=today)
   if(a.id&&!list.some(e=>e.id===a.id))return false
-  if(a.remove===true&&a.id){board.events=list.filter(e=>e.id!==a.id);return true}
+  const prior=list.find(e=>e.id===a.id)
+  if(a.remove===true&&a.id){
+   if(prior?.source12)board.dismissed12=[{url:prior.source12,date:prior.date},...(board.dismissed12||[]).filter(r=>r.date>=today)].slice(0,100)
+   board.events=list.filter(e=>e.id!==a.id);return true}
   const title=str(a.title,72),notes=str(a.notes,600),date=str(a.date,10),price=money(a.price)
+  if(new Date(date).getUTCDay()<2||board.closed.includes(date))return false
   if(!title||/[\r\n\t]/.test(title)||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
    new Date(date).toISOString().slice(0,10)!==date||date<today||(!price&&a.price)||(!notes&&a.notes)||(!a.id&&list.length>=15))return false
   if(!Array.isArray(a.rows)||a.rows.length>35||list.some(e=>e.id!==a.id&&e.date===date&&canonical(e.title)===canonical(title)))return false
@@ -19,9 +35,10 @@ export function updateCatalog(board,a,today){
    const d=row?.id&&board.items.find(x=>x.id===row.id)
    const name=d?d.name:str(row?.name,85),cost=d?d.price:money(row?.price)
    if((row?.id&&!d)||!name||(!cost&&row?.price)||rows.some(x=>canonical(x.name)===canonical(name)))return false
-   rows.push({name,price:cost||'',id:d?.id||''})
+   rows.push({name,price:cost||'',id:d?.id||'',allergens:d?.allergens||[]})
   }
   const event={id:a.id||crypto.randomUUID(),title,date,price,notes,rows}
+  if(prior?.source12)Object.assign(event,{source12:prior.source12,network12:prior.network12,manual12:true})
   board.events=[event,...list.filter(e=>e.id!==a.id)]
  }else if(a.action==='wine'){
   const name=str(a.name,85),type=a.type,price=money(a.price)
@@ -53,6 +70,9 @@ export function updateCatalog(board,a,today){
    if(wine!==''&&!wines.find(w=>w.id===wine))return false
    const active=row.active!==false
    const value={name,price,active,wine,description:row.description===undefined?old?.description||'':str(row.description,165)}
+   if(row.allergens!==undefined){
+    try{value.allergens=allergenCodes(row.allergens)}catch{return false}
+   }
    if(old){
     if(active&&!old.active){old.cycle=(old.cycle||0)+1;old.last=today}
     Object.assign(old,value)
