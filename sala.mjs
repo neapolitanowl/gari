@@ -10,6 +10,7 @@ export async function sala(db,scope,cmd,setup={}){
  const bad=()=>reply({error:'invalid'},400)
  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Rome'})
  if(cmd?.action==='room'){
+  if(cmd.day!=='*'&&(cmd.day<today||new Date(cmd.day).getUTCDay()<2))return bad()
   if(!await setRoom(db,cmd))return reply({error:'capacity'},409)
  }else if(cmd){
   if(typeof cmd.account!=='string'||!(/^(?:member|visit|card)-[0-9a-f]{64}$/.test(cmd.account)||Object.hasOwn(demo,cmd.account)))return bad()

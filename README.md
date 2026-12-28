@@ -1,6 +1,6 @@
 # Gari · open preview and staff dashboard
 
-**Current release** · [Tavoli, ospiti e pubblicazione](TAVOLI.md)
+**Current release** · [Calendar, press and favourite dishes](GIORNALE.md)
 
 **Start here for event menus, alerts, and the updated dashboard** · [SERATE.md](SERATE.md)
 
@@ -12,19 +12,19 @@ Anyone with the workers.dev link can open the homepage, menu, reviews, map contr
 
 ## Updating the existing Cloudflare Worker
 
-The patch targets neapolitanowl/gari after PR #7. From a clean clone, download the patch into Downloads and run the following on macOS.
+The patch targets neapolitanowl/gari after PR #8. From a clean clone, download the patch into Downloads and run the following on macOS.
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/tavoli
-git apply --check ~/Downloads/Gari-tavoli.patch
-git apply --index ~/Downloads/Gari-tavoli.patch
+git switch -c fix/giornale
+git apply --check ~/Downloads/Gari-giornale.patch
+git apply --index ~/Downloads/Gari-giornale.patch
 npm test
 git diff --cached --stat
-git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
-git push -u origin feat/tavoli
-gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
+git commit -m "fix: restore calendar choices, stabilise press updates and open dish alerts directly"
+git push -u origin fix/giornale
+gh pr create --base main --title "Gari | Calendar controls, press refresh, Chi siamo, dish alerts and Node 24" --body-file PULL_REQUEST.md
 ~~~
 
 If using the complete ZIP instead, copy its contents including dotfiles into the clean feature branch, then replace both git apply steps with `git add .`. Use one method only. The ZIP contains no .git metadata, environment secrets or customer data.

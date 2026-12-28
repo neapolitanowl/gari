@@ -1,6 +1,6 @@
 # Gari | Tables, guests, and publishing
 
-This release is for [neapolitanowl/gari](https://github.com/neapolitanowl/gari) after PR #7 on main (dd848f2df1d1). Use Node 24. Nothing here updates the hosted site until you deploy.
+This release is for [neapolitanowl/gari](https://github.com/neapolitanowl/gari) after PR #8 on main. Use Node 24. Nothing here updates the hosted site until you deploy.
 
 ## Apply and test
 
@@ -9,9 +9,9 @@ Start from a clean checkout. Back up the D1 database privately before deployment
 ```sh
 git switch main
 git pull --ff-only
-git switch -c feat/tavoli
-git apply --check ~/Downloads/Gari-tavoli.patch
-git apply --index ~/Downloads/Gari-tavoli.patch
+git switch -c fix/giornale
+git apply --check ~/Downloads/Gari-giornale.patch
+git apply --index ~/Downloads/Gari-giornale.patch
 git diff --cached --check
 npm test
 git diff --cached --stat
@@ -20,9 +20,9 @@ git diff --cached --stat
 If the patch check fails, check your local main and any changes since PR #7 before proceeding. After the tests pass and you have reviewed the changes, run
 
 ```sh
-git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
-git push -u origin feat/tavoli
-gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
+git commit -m "fix: restore calendar choices, stabilise press updates and open dish alerts directly"
+git push -u origin fix/giornale
+gh pr create --base main --title "Gari | Calendar controls, press refresh, Chi siamo, dish alerts and Node 24" --body-file PULL_REQUEST.md
 ```
 
 After merging, run [Deploy private Gari pilot](https://github.com/neapolitanowl/gari/actions/workflows/deploy.yml) on main unless GARI_AUTO_DEPLOY already ran it. The existing workflow applies pilot.sql to gari-prova before deploying. It creates additional tables, indexes, and views. A static upload alone will miss the database changes. Check [the preview](https://gari-prova.noctuanorma.workers.dev/) in a new tab with fictional data.
@@ -44,7 +44,7 @@ Set these values in the Worker’s runtime settings. Keep tokens and keys secret
 
 - **Offerte ed eventi** still works manually. For Instagram connect IG_ID and IG_TOKEN. For Facebook connect FB_PAGE_ID and FB_TOKEN. Use authorised Meta accounts. Check GRAPH_VERSION against the app. Turn on the social and event services. Set SOCIAL_MODE to `tag` to limit imports to posts containing #gariweb.
 - For automatic publication, post one caption on a connected page, for example `#gariweb #evento 22/01/2027 Cena di ramen | Dalle 20, 35 € a persona`. Use #offerta for a deal. Use an open future date. Each import sees a limited recent feed. Check after the hourly refresh or refresh manually. A source permalink identifies the event. Avoid advertising one event with separate automatic tags on multiple posts. A manual edit takes precedence. For other relevant posts, prepare the event from the dashboard. Use #nosito to skip a post before import. Remove an already published event from the dashboard if you delete its post. Existing notification gates still apply, including opt-in. See SERATE.md before enabling sends.
-- **Recensioni e articoli** keeps the original selections. Refresh the sources and choose what to display from the incoming items. PRESS_SITES defaults to www.aisnapoli.it,www.aiscampania.it. Supply up to four comma-separated public WordPress REST hosts or `off`. A blocked, incompatible, or empty search may return no items. The operator must have permission to republish excerpts.
+- **Recensioni e articoli** keeps the original selections. Refresh the sources and choose what to display from the incoming items. PRESS_SITES defaults to www.napolike.it,napolissimi.com. Supply up to four comma-separated public WordPress REST hosts or `off`. A blocked, incompatible, or empty search may return no items. The operator must have permission to republish excerpts.
 - For an additional authorised review feed, set REVIEW_FEED_URL to an HTTPS JSON source and optionally REVIEW_FEED_TOKEN for bearer authentication. The following is a fictional format example. The provider must approve the entry for syndication, then Nello chooses visibility. The pre-existing EDITORIAL_URL feed retains its previously approved behaviour.
 
 ```json

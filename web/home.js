@@ -66,7 +66,7 @@ function suggest(){show(T.submit,`<p>${T.upload}</p><form id="suggest"><input re
  if(visitorPhoto)URL.revokeObjectURL(visitorPhoto.url);visitorPhoto={url,by:form.elements.by.value.trim()||'Gari'};photoApproved=false;render();show(T.submit,`<p>${T.staged}</p>${button(T.close,'dlg.close()')}`)}}
 function moderate(){if(!visitorPhoto)return '';return `<h3>Foto proposta</h3><div class="light"><img src="${visitorPhoto.url}" alt="Foto proposta"></div>${htmlText(visitorPhoto.by)}${button(photoApproved?'Ritira dalla galleria':'Approva per la prova','photoApproved=!photoApproved;render();owner()','outline')}${button('Elimina la proposta','URL.revokeObjectURL(visitorPhoto.url);visitorPhoto=null;photoApproved=false;render();owner()','outline')}`}
 function voices(){
- return `<section id="voices" class="section voices"><div><h2>${T.voices}</h2><p class="muted">${T.picked}</p><div class="sourceLinks">${ext(trip,'Tripadvisor')}${ext(slurp,'Sluurpy')}${ext('https://restaurantguru.it/Gari-Sushi-Naples','Restaurant Guru')}</div>${allReviews().map(([line,who,where,url,,original,code])=>`<blockquote lang="${code}">«${line}»<cite>${who} · ${ext(url,where,'')}</cite>${sourceNote(original,code)}</blockquote>`).join('')}${googleButton()}</div><div><small>${T.paper}</small>${currentPress().map(([who,date,url,title,copy])=>`<article class="cut12"><small>${who} · ${date}</small><h3>${title}</h3><p>${copy}</p>${ext(url,T.original)}</article>`).join('')}</div></section>`}
+ return `<section id="voices" class="section voices"><div><h2>${T.voices}</h2><p class="muted">${T.picked}</p>${sortMenu13()}<div class="sourceLinks">${ext(trip,'Tripadvisor')}${ext(slurp,'Sluurpy')}${ext('https://restaurantguru.it/Gari-Sushi-Naples','Restaurant Guru')}</div>${allReviews().map(([line,who,where,url,,original,code])=>`<blockquote lang="${code}">«${line}»<cite>${who} · ${ext(url,where,'')}</cite>${sourceNote(original,code)}</blockquote>`).join('')}${googleButton()}</div><div><small>${T.paper}</small>${currentPress().map(([who,date,url,title,copy])=>`<article class="cut12"><small>${who}${date?" · "+date:""}</small><h3>${title}</h3><p>${copy}</p>${clip13(url,T.original)}</article>`).join('')}</div></section>`}
 const posts=[{id:'DhVHKDTR09r',date:'2026-12-24',expires:'2026-12-30',link:'https://www.instagram.com/gari_osteria_giappoletana/reel/DhVHKDTR09r/',theme:'feste'},{date:'2026-10-28',link:'https://www.instagram.com/gari_osteria_giappoletana/p/DfDLom5x2U-/',theme:'candle',expires:'2026-11-02'}]
 function newest(){return posts.filter(x=>x.date<=key(today)).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 let draftArt=null
@@ -84,7 +84,7 @@ function navigate(){
   else dashboard7()
   window.scrollTo(0,0);return
  }
- render();if(typeof track10==='function')track10();let id=location.hash.slice(1);if(['voices','gallery','directions','ritorni'].includes(id))document.getElementById(id)?.scrollIntoView();else window.scrollTo(0,0)}
+ render();if(typeof track10==='function')track10();let id=location.hash.slice(1);if(id==='ritorni')return pastDishes();if(['voices','gallery','directions','ritorni'].includes(id))document.getElementById(id)?.scrollIntoView();else window.scrollTo(0,0)}
 addEventListener('hashchange',navigate)
 
 

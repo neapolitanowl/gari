@@ -43,6 +43,13 @@ for(const d of ['2099-05-11','2099-05-10'])assert.equal((await ask('X','22:00',{
 await save({action:'day',day:'2099-05-14'})
 assert.equal((await ask('X','22:00',{day:'2099-05-14'})).status,409)
 console.log('PASS four tables, overlapping two-hour sittings, release at 22:00, dates and weekly closures')
+for(const d of ['2099-05-11','2099-05-10','2099-05-14']){
+ const r=await run('/api/sala',{action:'room',day:d,total:1,seats:4},owner)
+ assert([400,409].includes(r.status))
+ assert(!(await staff()).room.limits[d])
+}
+assert.equal((await staff()).room.limits['*'].total,4)
+console.log('PASS date overrides reject weekly and custom closures without changing defaults')
 const dining={codes:[3,4],note:'test-note',consent:true}
 assert.equal((await ask('F','22:00',{dining:{...dining,consent:false}})).status,400)
 assert.equal((await ask('F','22:00',{dining})).status,200)
@@ -72,19 +79,43 @@ try{
  env.REVIEW_FEED_URL='https://reviews.invalid/'
  globalThis.fetch=async url=>String(url).includes('press.invalid')?Response.json([{url:'https://press.invalid/post',title:'Gari Osteria giappoletana'}]):Response.json({entries:[{approved:true,text:'Ciao',kind:'review',url:'https://reviews.invalid/1',where:'Example',who:'A'}]})
  await refresh(env)
- assert.equal((await content(env)).reviews.length,0)
+ assert.equal((await content(env)).reviews.filter(r=>r.where==='Example').length,0)
  const box=await content(env,true)
  assert(box.press.some(a=>a.url==='https://press.invalid/post'))
- const id=box.reviews[0].id
+ const id=box.reviews.find(r=>r.where==='Example').id
  assert.equal((await run('/trial/choice',{id,visible:true})).status,403)
  assert.equal((await run('/trial/choice',{id,visible:true},owner)).status,200)
- assert.equal((await content(env)).reviews.length,1)
+ assert.equal((await content(env)).reviews.filter(r=>r.where==='Example').length,1)
  const review={name:'places/test/reviews/test',text:{text:'Sample'}}
  const [choice]=await selectGoogle12(env,[review],true)
  assert.equal((await selectGoogle12(env,[review],false)).length,0)
  await run('/trial/choice',{id:choice.id,visible:true},owner)
  assert.deepEqual(await selectGoogle12(env,[review],false),[review])
  console.log('PASS imported press and review moderation, Google review selection, access controls')
+ const pinned=await run('/trial/choice',{id,visible:true,feature13:true},owner)
+ assert.equal(pinned.status,200)
+ assert.equal((await content(env)).reviews.find(r=>r.where==='Example').score,25)
+ await run('/trial/choice',{id,visible:false},owner)
+ assert(!(await content(env)).reviews.some(r=>r.where==='Example'))
+ console.log('PASS highlights are independent of staff approval')
+ delete env.REVIEW_FEED_URL
+ globalThis.fetch=async()=>{throw Error('unreachable')}
+ const offline=await refresh(env)
+ assert.match(offline.stampa,/0 su 1/)
+ assert((await content(env,true)).press.some(r=>r.url==='https://press.invalid/post'))
+ assert((await content(env)).press.some(r=>r.where==='Napolike'))
+ env.PRESS_SITES='press.invalid,offline.invalid'
+ globalThis.fetch=async url=>{
+  if(!url.includes('press.invalid')||!url.includes('search&'))return new Response('<html>')
+  return Response.json([{url:'https://press.invalid/post2',title:'Gari a Napoli',date:'2026-12-04T12:00:00'}, {url:'https://other.invalid/fake',title:'Gari'}])
+ }
+ assert.match((await refresh(env)).stampa,/1 su 2/)
+ assert.equal((await refresh(env)).stampa.includes('Nuovi articoli: 0'),true)
+ const incoming=(await content(env,true)).press
+ assert.equal(incoming.filter(x=>x.url==='https://press.invalid/post2').length,1)
+ assert.equal(incoming.find(x=>x.url==='https://press.invalid/post2').date,'2026-12-04')
+ assert(!incoming.some(x=>x.url.includes('other.invalid')))
+ console.log('PASS press cache, WordPress fallback, partial availability, deduplication and URL checks')
  const route=async origin=>(await run('/api/route',{origin})).json()
  globalThis.fetch=async url=>{
   if(String(url).includes('photon.'))return Response.json({features:[{properties:{street:'Via Toledo',city:'Napoli',housenumber:'21'},geometry:{type:'Point',coordinates:[14.25,40.84]}}]})
@@ -98,3 +129,14 @@ try{
  assert(fallback.low>0&&fallback.high>fallback.low&&fallback.straight>0&&!fallback.metres)
  console.log('PASS custom addresses, repeat searches, alternate router, labelled offline landmark estimate')
 }finally{globalThis.fetch=original}
+
+const {newBoard12,updateCatalog}=await import('./catalog.mjs')
+const nightly=newBoard12(false)
+assert(updateCatalog(nightly,{action:'event',date:day,title:'Serata',rows:[{name:'Ravioli al mare'}]},day))
+const item=nightly.items.find(x=>x.name==='Ravioli al mare')
+assert.equal(item.active,false)
+assert(updateCatalog(nightly,{action:'dish',name:'Ravioli al mare',price:'15'},day))
+assert.equal(nightly.items.find(d=>d.active).id,item.id)
+assert(updateCatalog(nightly,{action:'dish',name:'Provola Furai',price:'13'},day))
+assert.equal(nightly.items[0].id,'course-1')
+console.log('PASS event and historical dishes retain their identifiers on the regular menu')

@@ -3,20 +3,44 @@ function free9(k,room,slot){
  return config?{...config,free:Math.max(0,config.total-((slot?room.bySlot?.[k]?.[slot]:room.used[k])||0))}:null
 }
 function capacity9(){
- const a=free9(selected7,sala7.room)
+ const a=free9(selected7,sala7.room),now=sala7.today,next=plus7(now,1)
+ const valid=k=>k>=now&&!shut(parse(k))
+ const scope=valid(selected7)&&(a?.day===selected7||selected7!==now||picked13)?(selected7===now?'today':selected7===next?'tomorrow':'date'):'all'
+ const option=(val,name,k)=>`<option value="${val}" ${val===scope?'selected':''} ${k&&!valid(k)?'disabled':''}>${name}${k&&!valid(k)?' · Chiuso':''}</option>`
+ const initial=scope==='all'?sala7.room?.limits?.['*']:a
  return `<section class="room9"><small>Servizio serale</small><h3>${a?a.total+' tavoli · '+a.seats+' posti ciascuno':'Imposta i tavoli'}</h3>
  ${a&&!shut(parse(selected7))?`<div class="tabletimes12">${slots.map(s=>`<span>${s}<b>${free9(selected7,sala7.room,s).free} liberi</b></span>`).join('')}</div>`:''}
  <details ${a?'':'open'}><summary>Modifica disponibilità</summary>
  <p>Ogni tavolo resta occupato per due ore. I gruppi più grandi occupano più tavoli. Solo le conferme impegnano i posti.</p>
  <form onsubmit="event.preventDefault();saveCapacity9(this)">
- <label>Tavoli totali<input name="total" class="field4" min="0" max="100" required type="number" value="${a?.total??''}"></label>
- <label>Posti per tavolo<input name="seats" class="field4" min="1" max="8" required type="number" value="${a?.seats??4}"></label>
- <select class="field4" aria-label="Applica a" name="target">${shut(parse(selected7))?'':'<option value="day">Solo questa sera</option>'}<option value="all" ${!a||a.day==='*'?'selected':''}>Tutte le sere salvo eccezioni</option></select>
+ <label>Tavoli totali<input name="total" class="field4" min="0" max="100" required type="number" value="${initial?.total??''}"></label>
+ <label>Posti per tavolo<input name="seats" class="field4" min="1" max="8" required type="number" value="${initial?.seats??4}"></label>
+ <div class="scope13"><strong>Applica a</strong>
+ <select class="field4" aria-label="Applica a" name="target" onchange="chooseRoom13(this.form,true)">
+ ${option('all','Tutte le sere')}${option('today','Solo per oggi',now)}${option('tomorrow','Solo per domani',next)}${option('date','Seleziona la data')}</select>
+ <input aria-label="Data del servizio" name="serviceDate" class="field4" type="date" min="${now}" ${state4.live?'max="'+plus7(now,90)+'"':''} value="${valid(selected7)?selected7:''}" ${scope==='date'?'required':'disabled hidden'} onchange="chooseRoom13(this.form)">
+ <small role="status">${scope==='all'?'Restano valide le eccezioni già salvate.':it7(selected7,{dateStyle:'full'})}</small></div>
  <button class="btn">Salva tavoli</button></form></details></section>`
 }
+let picked13=false
+function chooseRoom13(f,pick=false){
+ const scope=f.elements.target.value,input=f.elements.serviceDate,custom=scope==='date'
+ input.hidden=input.disabled=!custom
+ input.required=custom
+ if(custom&&pick){try{input.showPicker()}catch{input.focus()}}
+ const k=custom?input.value:scope==='all'?'*':plus7(sala7.today,scope==='tomorrow'?1:0)
+ const valid=k==='*'||k&&k>=sala7.today&&!shut(parse(k))&&(!custom||input.validity.valid)
+ f.querySelector('.btn').disabled=!valid
+ f.querySelector('small').textContent=k==='*'?'Restano valide le eccezioni già salvate.':!k?'Scegli una data.':!valid?'Servizio non disponibile. Scegli un giorno di apertura.':it7(k,{dateStyle:'full'})
+ return valid?k:null
+}
 function saveCapacity9(f){
- alert7='Disponibilità aggiornata.'
- dashboard7({action:'room',day:f.elements.target.value==='all'?'*':selected7,total:+f.elements.total.value,seats:+f.elements.seats.value})
+ const day=chooseRoom13(f)
+ if(!day)return
+ picked13=day!=='*'
+ if(picked13)selected7=day
+ alert7=day==='*'?'Tavoli salvati per tutte le sere di apertura.':'Tavoli salvati per '+it7(day,{dateStyle:'full'})+'.'
+ dashboard7({action:'room',day,total:+f.elements.total.value,seats:+f.elements.seats.value})
 }
 const kinds9={bianco:'Bianco',rosso:'Rosso',rosato:'Rosato',bollicine:'Bollicine',dolce:'Dolce',arancione:'Macerato'}
 const cellar9=()=>state4.board?.wines||[]

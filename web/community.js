@@ -11,13 +11,36 @@ let updates={posts:[],reviews:[],press:[]}
 const escapeText=x=>htmlText(String(x??''))
 function safeURL(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password?escapeText(u.href):''}catch{return ''}}
 function localise(t){return escapeText(t?.[lang]||t?.it||'')}
+let featured13=true
+const order13=(a,b)=>(featured13?(b.score||0)-(a.score||0):0)||(b.date||'').localeCompare(a.date||'')
+function sortMenu13(staff=false){
+ const label=staff?'Ordina per':L('Ordina per','Sort by','Sortieren nach','Ordenar por','Trier par')
+ return `<label class="sort13">${label}<select class="field4" onchange="sort13(this.value,${staff})">
+ <option value="best" ${featured13?'selected':''}>${staff?'In evidenza':L('In evidenza','Highlights','Empfehlungen','Destacadas','À la une')}</option>
+ <option value="date" ${featured13?'':'selected'}>${staff?'Più recenti':L('Più recenti','Newest first','Neueste zuerst','Más recientes','Les plus récents')}</option></select></label>`
+}
+function sort13(v,staff){
+ featured13=v==='best';currentQuote=0
+ if(staff)return inbox12()
+ const section=byId('voices')
+ section.outerHTML=voices()
+ byId('cover').innerHTML=quotePanel()
+ byId('voices').querySelector('select').focus({preventScroll:true})
+}
+function clip13(url,title){
+ const match=url.match(/^https:\/\/(?:www\.)?aiscampania\.it\/\?p=(13713|13952)$/)
+ return match?button(title,'dinner13('+match[1]+')','txt'):ext(url,title)
+}
 function allReviews(){
  const extra=[...(state4.board?.editorial||[]),...updates.reviews].filter(x=>x.kind==='review'&&safeURL(x.url)&&x.text?.it)
- return [...extra.slice(0,40),...seedReviews].map((x,i)=>[localise(x.text),escapeText(x.who),escapeText(x.where)+(x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)?' · '+x.date.split('-').reverse().join('/'):''),safeURL(x.url),x.pic??(i%photos.length),escapeText(x.text.it),x.text[lang]?lang:'it'])
+ return [...extra.slice(0,45),...seedReviews.map((r,i)=>({...r,score:[9,5,0,0,0][i],date:['2022-01-14','2026-12','2026-03','2021-08-07','2026-04'][i],seed:true}))].sort(order13).map((x,i)=>[localise(x.text),escapeText(x.who),escapeText(x.where)+(!x.seed&&x.date&&/^\d{4}-\d{2}(-\d{2})?$/.test(x.date)?' · '+x.date.split('-').reverse().join('/'):''),safeURL(x.url),x.pic??(i%photos.length),escapeText(x.text.it),x.text[lang]?lang:'it'])
 }
 function currentPress(){
  const newer=[...(state4.board?.editorial||[]),...updates.press].filter(x=>x.kind==='article'&&safeURL(x.url)&&x.title?.it)
- return [...newer.slice(0,40).map(x=>[escapeText(x.where),escapeText(x.date),safeURL(x.url),localise(x.title),localise(x.text)]),...press()]
+ return [...newer.slice(0,40).map(x=>[escapeText(x.where),escapeText(x.date),safeURL(x.url),localise(x.title),localise(x.text)]),...press()].sort((a,b)=>pressDate13(b[1]).localeCompare(pressDate13(a[1]))).map(([src,d,...rest])=>[src,pressDate13(d).split('-').reverse().join('.'),...rest])
+}
+function pressDate13(d){
+ return /^\d\d\.\d\d\.\d{4}$/.test(d)?d.split('.').reverse().join('-'):d
 }
 function sourceNote(original,code){
  if(lang==='it'||code==='it')return ''

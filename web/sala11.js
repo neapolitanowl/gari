@@ -75,7 +75,7 @@ function health11(){
 }
 function reviewPanel11(){
  return `<div class="panel11"><div class="bar"><h3>Proposte dalle fonti</h3>${button('Aggiorna fonti','refresh12()','mini7')}</div>
- <p>Scegli cosa aggiungere al sito. I ritagli e le recensioni originali di Gari restano al loro posto.</p><div id="inbox12" role="status">Controllo le fonti…</div>
+ <p>Scegli cosa mostrare. La stella porta in alto una recensione pubblicata. I ritagli e le recensioni originali di Gari restano al loro posto.</p>${sortMenu13(true)}<div id="inbox12" role="status">Controllo le fonti…</div>
  <div id="google12"></div></div><div id="reviewError11"  role="alert"></div><div class="editor11">${editor()}</div>
  <details class="panel11"><summary>Controlla le fonti in pagina</summary>${allReviews().map(([line,who,where,url])=>`<p>${ext(url,where)} · ${who}<br>${line}</p>`).join('')}
  ${currentPress().map(([who,date,url,title])=>`<p>${ext(url,title)} · ${who} · ${date}</p>`).join('')}</details>`

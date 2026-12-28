@@ -75,7 +75,7 @@ try{
  assert.deepEqual(fresh,{Instagram:1,Facebook:1,editorial:2})
  const feed=await (await visit('/trial/content')).json()
  assert.equal(feed.posts.length,2)
- assert.equal(feed.reviews[0].text.fr,'Translation');assert.equal(feed.press[0].title.en,'Translation')
+ assert.equal(feed.reviews.find(r=>r.where==='Example').text.fr,'Translation');assert.equal(feed.press.find(r=>r.where==='Example').title.en,'Translation')
  assert.equal(interesting([{caption:'ramen #nosito',permalink:'https://instagram.com/a'}],'Instagram').length,0)
  assert(!curate([{kind:'article',approved:true,url:'javascript:1',text:'bad',title:'x'}]).length)
  assert.equal((await visit('/trial/google',{consent:false,lang:'it'})).status,400)

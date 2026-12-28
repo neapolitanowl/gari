@@ -4,14 +4,14 @@
 
 ## Try the update on gari-prova
 
-Use a clean checkout of [neapolitanowl/gari](https://github.com/neapolitanowl/gari) on main after PR #7 (dd848f2df1d1) and Node.js 24. Back up the D1 database privately first. From the repository root, with the patch in Downloads, run
+Use a clean checkout of [neapolitanowl/gari](https://github.com/neapolitanowl/gari) on main after PR #8 and Node.js 24. Back up the D1 database privately first. From the repository root, with the patch in Downloads, run
 
 ~~~sh
 git switch main
 git pull --ff-only
-git switch -c feat/tavoli
-git apply --check ~/Downloads/Gari-tavoli.patch
-git apply --index ~/Downloads/Gari-tavoli.patch
+git switch -c fix/giornale
+git apply --check ~/Downloads/Gari-giornale.patch
+git apply --index ~/Downloads/Gari-giornale.patch
 git diff --cached --check
 npm test
 ~~~
@@ -20,9 +20,9 @@ After a successful test run, review the staged files and push
 
 ~~~sh
 git diff --cached --stat
-git commit -m "feat: coordinate table availability, guest needs and Gari publishing"
-git push -u origin feat/tavoli
-gh pr create --base main --title "Gari | Slot availability, allergens, guest checks, and social publishing" --body-file PULL_REQUEST.md
+git commit -m "fix: restore calendar choices, stabilise press updates and open dish alerts directly"
+git push -u origin fix/giornale
+gh pr create --base main --title "Gari | Calendar controls, press refresh, Chi siamo, dish alerts and Node 24" --body-file PULL_REQUEST.md
 ~~~
 
 GitHub CLI is optional. You can paste PULL_REQUEST.md in GitHub. For the full ZIP, copy the contents of gari/ including hidden files into the clean feature branch and replace both git apply commands with `git add -A`. Use one method only.

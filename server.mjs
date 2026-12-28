@@ -1,4 +1,4 @@
-import {updateCatalog,journal,allergenCodes,newBoard12} from './catalog.mjs'
+import {archive13,updateCatalog,journal,allergenCodes,newBoard12} from './catalog.mjs'
 function bookingText(who,v,p){
  const match=p?.share&&p.dates.find(e=>e.type!=='return'&&e.date===v.day.slice(5))
  const kind=match?({birthday:'Compleanno',anni:'Anniversario',family:'Compleanno in famiglia',gf:'Compleanno della compagna',partner:'Compleanno del partner',friend:'Compleanno di un amico',other:'Onomastico',degree:'Laurea',wedding:'Matrimonio'}[match.type]||'Ricorrenza'):''
@@ -22,7 +22,7 @@ function clean(p,today){
  if(!['birthday','gf','partner','anni','friend','family','other','custom','degree','wedding','xmas','return'].includes(e.type)) throw Error('type')
  if(e.type==='return'?!isDate(e.date):!isDate('2028-'+e.date)) throw Error('day')
  return {type:e.type,date:e.date,label:typeof e.label==='string'?e.label.trim().slice(0,60):''}})
- const watches=[...new Set((p.watches||[]).filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,38}$/.test(x)))].slice(0,50)
+ const watches=[...new Set((p.watches||[]).filter(x=>typeof x==='string'&&/^[a-z0-9-]{1,38}$/.test(x)))].slice(0,505)
  const out={dates,watches,dishAlerts:p.dishAlerts===true,share:p.share===true,offers:p.offers===true,greetings:p.greetings===true,regular:!!p.regular&&p.offers===true,lang:['it','en','fr','es','de'].includes(p.lang)?p.lang:'it'}
  if(p.dining)out.dining=dining12(p.dining)
  return out
@@ -67,7 +67,7 @@ async function records(req,env){
  const bsql=(sql,...args)=>env.DB.prepare(sql).bind(uid,'sala',...args)
  const board=async()=>{
   const [r]=await env.DB.batch([bsql('SELECT settings FROM gari_guests WHERE scope=? AND guest=?')])
-  return r.results.length?JSON.parse(r.results[0].settings):newBoard12(env.LIVE)
+  return archive13(r.results.length?JSON.parse(r.results[0].settings):newBoard12(env.LIVE))
  }
  const response=async()=>{
  const data=await board()
@@ -95,8 +95,9 @@ async function records(req,env){
  if(req.method==='GET')return response()
  if(env.PUBLIC_VIEW)return json({},403)
  if(req.method!=='POST'||req.headers.get('content-type')!=='application/json'||req.headers.get('x-gari')!=='demo')return json({},403)
- const body=await req.text();if(body.length>10000)return json({},413)
+ const body=await req.text();if(body.length>32768)return json({},413)
  let a;try{a=JSON.parse(body)}catch{return json({},400)}
+ if(body.length>10000&&a?.op!=='prefs')return json({},413)
  let {prefs,visits}=await get()
  const ops=[]
  if(a?.op==='board'){
