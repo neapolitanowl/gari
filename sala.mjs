@@ -35,11 +35,13 @@ export async function sala(db,scope,cmd,setup={}){
  }
  const [people,visits,prefs]=await db.batch([
   query('SELECT account,name,provider,email,phone,joined,last_login,blocked,EXISTS(SELECT 1 FROM team9 WHERE team9.account=people7.account) AS manager FROM people7 ORDER BY last_login DESC LIMIT ?',2000),
-  query(`SELECT v.guest,v.day,v.channel,v.status,v.party,v.slot,c.phone,c.email,c.phone_ok,c.email_ok,c.checked,c.created,c.language,c.country,c.browser,c.platform,c.referral,s.net,s.client,s.region,s.screen
+  query(`SELECT v.guest,v.day,v.channel,v.status,v.party,v.slot,c.phone,c.email,c.phone_ok,c.email_ok,c.checked,c.created,c.language,c.country,c.browser,c.platform,c.referral,s.net,s.client,s.region,s.screen,r.country AS area11,r.source AS source11,e.title AS eventTitle
     FROM gari_visits v LEFT JOIN contacts8 c ON c.account=v.guest AND c.day=v.day
     LEFT JOIN signals10 s ON s.account=v.guest AND s.day=v.day AND s.stamp>?
+    LEFT JOIN event_source11 e ON e.scope=v.scope AND e.guest=v.guest AND e.day=v.day
+    LEFT JOIN requests11 r ON r.account=s.account AND r.day=s.day
     WHERE v.scope=? ORDER BY v.day DESC,v.slot LIMIT 5000`,Date.now()-86400000,scope),
-  query("SELECT guest,settings FROM gari_guests WHERE scope=? AND guest!='sala'",scope)])
+  query("SELECT guest,settings,EXISTS(SELECT 1 FROM opt11 o JOIN people7 p ON p.account=o.account WHERE o.account=guest AND '+'||ltrim(p.phone,'+')=o.phone) AS marketing FROM gari_guests WHERE scope=? AND guest!='sala'",scope)])
  const users=new Map(people.results.map(p=>[p.account,p]))
  function ensure(k){
   if(!users.has(k))users.set(k,{account:k,name:demo[k]||'Gari '+k.slice(-6),provider:demo[k]?'demo':'guest'})
@@ -49,14 +51,15 @@ export async function sala(db,scope,cmd,setup={}){
  for(const p of prefs.results){
   const f=JSON.parse(p.settings)
   // Private free-text notes never leave the guest profile.
-  Object.assign(ensure(p.guest),{lang:f.lang,offers:!!f.offers,greetings:!!f.greetings,
+  Object.assign(ensure(p.guest),{lang:f.lang,offers:setup.live?!!p.marketing:!!f.offers,greetings:!!f.greetings,
    watches:f.watches||[],dates:f.share?(f.dates||[]).map(({type,date})=>({type,date})):[]})
  }
  decorateSignals(users,visits.results)
  compareContacts([...users.values()],visits.results)
- const [history,notices,usage]=await db.batch([
+ const [history,notices,usage,campaigns]=await db.batch([
  query('SELECT version,action,stamp FROM menu_history9 ORDER BY version DESC LIMIT ?',12),
  query('SELECT dish,cycle,status,COUNT(*) AS n FROM watch9 WHERE stamp>? GROUP BY dish,cycle,status',Date.now()-86400000*7),
- query('SELECT used FROM budget9 WHERE channel=?','whatsapp')])
- return reply({...setup,room:await room(db,today),history:history.results,notices:notices.results,used:usage.results[0]?.used||0,today,users:[...users.values()],visits:visits.results,limited:people.results.length===2000||visits.results.length===5000})
+ query('SELECT used FROM budget9 WHERE channel=?','whatsapp'),
+ query('SELECT event,state,count(*) AS n FROM sends11 WHERE stamp>? GROUP BY event,state',Date.now()-30*86400000)])
+ return reply({...setup,campaigns:campaigns.results,room:await room(db,today),history:history.results,notices:notices.results,used:usage.results[0]?.used||0,today,users:[...users.values()],visits:visits.results,limited:people.results.length===2000||visits.results.length===5000})
 }

@@ -71,16 +71,16 @@ const posts=[{id:'DhVHKDTR09r',date:'2026-12-24',expires:'2026-12-30',link:'http
 function newest(){return posts.filter(x=>x.date<=key(today)).sort((a,b)=>b.date.localeCompare(a.date))[0]}
 let draftArt=null
 function postArt(){
- if(!draftArt&&updates.posts.length)return livePhotoArt()
+ if(enabled11('social')&&!draftArt&&updates.posts.length)return livePhotoArt()
  if(draftArt)return `<div class="festive"><small>${T.social} · ${T.demo.split(' · ')[0]}</small><div class="stars" aria-hidden="true">✧ ✴ ✧</div><strong>${htmlText(draftArt.head)}</strong><p>${htmlText(draftArt.body)}</p>${draftArt.url?ext(htmlText(draftArt.url),draftArt.network+' · Gari',''):''}</div>`
  const p=newest();if(!p||p.expires<key(today))return '<img loading="lazy" src="core.webp" alt="A ’o core nun se cumanna">'
  return `<div class="festive"><small>${T.social} · ${dt(parse(p.date),{day:'numeric',month:'long'})}</small><div class="stars" aria-hidden="true">✧ ✴ ✧</div><strong lang="it">${p.theme==='feste'?'Fate i buoni.':'A lume di candela'}</strong><p>${p.theme==='feste'?T.nowOpen:T.candle}</p>${ext(p.link,'Instagram · Gari','')}</div>`}
-function navHome(){return `${offer9()}<section id="cover" aria-roledescription="carousel" aria-label="${T.people}">${quotePanel()}</section>${scores9()}${spotlights()}<section class="journal"><div class="post">${postArt()}</div><div class="bio"><small>Napoli · Rione Alto</small><h1>Gari <em>Osteria Giappoletana</em></h1><p>${T.intro}</p><a href="#directions" class="txt">${T.find}</a></div></section>${socialCards()}${gallery()}${voices()}${directions()}`}
+function navHome(){return `${eventStrip11()}<section id="cover" aria-roledescription="carousel" aria-label="${T.people}">${quotePanel()}</section>${scores9()}${spotlights()}<section class="journal"><div class="post">${postArt()}</div><div class="bio"><small>Napoli · Rione Alto</small><h1>Gari <em>Osteria Giappoletana</em></h1><p>${T.intro}</p><a href="#directions" class="txt">${T.find}</a></div></section>${socialCards()}${gallery()}${voices()}${directions()}`}
 function navigate(){
  if(dlg.open)dlg.close()
  if(state4.staff&&onDesk10()){
   section7=readSection10()
-  if(sala7&&rootEl.querySelector?.('.desk7'))paint7()
+  if(sala7&&rootEl.querySelector?.('.desk7')&&!['all','day','users','report','status'].includes(section7))paint7()
   else dashboard7()
   window.scrollTo(0,0);return
  }

@@ -59,7 +59,7 @@ async function api6(path,payload){
  return r.json()
 }
 function statsEvent(event){
- if(!permissions.stats||!state4.pilot)return
+ if(!enabled11('stats')||!permissions.stats||!state4.pilot)return
  let host='';try{host=new URL(document.referrer).hostname}catch{}
  const source=!host?'direct':host===location.hostname?'self':/(^|\.)(instagram|facebook|t|whatsapp)\.(com|co)$/.test(host)?'social':/(^|\.)(google|bing|duckduckgo)\./.test(host)?'search':'other'
  api6('/trial/stats',{event,consent:true,source,screen:innerWidth<600?'small':innerWidth<1100?'medium':'large',embeds:permissions.maps||permissions.media}).catch(()=>{})

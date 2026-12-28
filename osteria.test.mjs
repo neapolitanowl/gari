@@ -108,5 +108,15 @@ const photo=session=>worker.fetch(new Request(origin+'/api/photo',{method:'POST'
 assert.equal((await photo(customer)).status,403)
 assert.equal((await (await photo(owner)).json()).draft,'Provola 18 €')
 assert.equal((await (await guest()).json()).board.version,version)
+const scan=async response=>worker.fetch(new Request(origin+'/api/photo',{method:'POST',headers:{cookie:owner,'x-gari':'demo',origin,'content-type':'image/jpeg'},body:'mock'}),{...env,AI:{async run(model,input){
+ assert.equal(model,'@cf/meta/llama-3.2-11b-vision-instruct')
+ assert.equal(input.image,'data:image/jpeg;base64,bW9jaw==')
+ assert.equal(input.messages[0].role,'user')
+ return {response}
+}}},{})
+assert.deepEqual(await (await scan('Ramen € 19')).json(),{draft:'Ramen € 19',confident:false,complete:true})
+assert.equal((await (await scan('Ramen € ?')).json()).complete,false)
+assert.equal((await scan('')).status,422)
+console.log('PASS Workers AI request, uncertain text and empty photo response (mock)')
 console.log('PASS photo import restricted to staff, draft only (mock AI)')
 }finally{globalThis.fetch=original}

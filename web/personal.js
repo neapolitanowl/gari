@@ -83,6 +83,7 @@ function desk(){
  <details><summary>Auguri e inviti · ${guestName}</summary>${previewQueue()||'Nessun messaggio in programma.'}</details>`
 }
 async function changeBoard(fields){
+ if(onDesk10()&&section7==='reviews')return manage11(fields,'Rassegna aggiornata.',byId('reviewError11'))
  if(busy4)return
  busy4=true
  const ok=await sync4({op:'board',version:state4.board.version,...fields});busy4=false

@@ -3,7 +3,27 @@ const str=(s,n)=>typeof s==='string'&&s.trim().length<=n?s.trim():''
 const money=s=>typeof s==='string'&&/^\d{1,3}([.,]\d{1,2})?$/.test(s)&&Number(s.replace(',','.'))>0?s.replace(',','.'):''
 export function updateCatalog(board,a,today){
  const wines=board.wines??=[]
- if(a.action==='wine'){
+ if(a.action==='service'){
+  if(!['booking','photos','events','promos','stats','dishes','social'].includes(a.key)||typeof a.enabled!=='boolean')return false
+  board.services={...board.services,[a.key]:a.enabled}
+ }else if(a.action==='event'){
+  const list=(board.events||[]).filter(e=>e.date>=today)
+  if(a.id&&!list.some(e=>e.id===a.id))return false
+  if(a.remove===true&&a.id){board.events=list.filter(e=>e.id!==a.id);return true}
+  const title=str(a.title,72),notes=str(a.notes,600),date=str(a.date,10),price=money(a.price)
+  if(!title||/[\r\n\t]/.test(title)||!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||
+   new Date(date).toISOString().slice(0,10)!==date||date<today||(!price&&a.price)||(!notes&&a.notes)||(!a.id&&list.length>=15))return false
+  if(!Array.isArray(a.rows)||a.rows.length>35||list.some(e=>e.id!==a.id&&e.date===date&&canonical(e.title)===canonical(title)))return false
+  const rows=[]
+  for(const row of a.rows){
+   const d=row?.id&&board.items.find(x=>x.id===row.id)
+   const name=d?d.name:str(row?.name,85),cost=d?d.price:money(row?.price)
+   if((row?.id&&!d)||!name||(!cost&&row?.price)||rows.some(x=>canonical(x.name)===canonical(name)))return false
+   rows.push({name,price:cost||'',id:d?.id||''})
+  }
+  const event={id:a.id||crypto.randomUUID(),title,date,price,notes,rows}
+  board.events=[event,...list.filter(e=>e.id!==a.id)]
+ }else if(a.action==='wine'){
   const name=str(a.name,85),type=a.type,price=money(a.price)
   if(!name||!['bianco','rosso','rosato','bollicine','dolce','arancione'].includes(type)||(!price&&a.price)||wines.some(w=>w.id!==a.id&&canonical(w.name)===canonical(name)))return false
   const value={name,type,price,tags:str(a.tags,130),available:a.available===true}
@@ -46,7 +66,7 @@ export function updateCatalog(board,a,today){
  }
  return true
 }
-export function journal(db,board,before,action,scope,status='preview'){
+export function journal(db,board,before,action,scope,status='preview',campaign=false){
  const stamp=Date.now(),rev=board.revision
  const stmt=(sql,...args)=>db.prepare(sql).bind(...args)
  // The revision guard ensures that a stale editor cannot create new history or notifications.
@@ -61,5 +81,18 @@ export function journal(db,board,before,action,scope,status='preview'){
  WHERE g.scope=? AND json_extract(d.value,'$.id')=w.value AND EXISTS(
  SELECT 1 FROM gari_guests WHERE scope=? AND guest='sala' AND json_extract(settings,'$.revision')=?)`,
  stamp,status,JSON.stringify(returned.map(({id,cycle})=>({id,cycle}))),scope,scope,rev))
+ if(campaign){
+  writes.push(stmt(`INSERT OR IGNORE INTO sends11(event,phone,stamp,state)
+   SELECT ?,o.phone,?,'ready' FROM opt11 o JOIN people7 p ON p.account=o.account
+   WHERE p.blocked=0 AND '+'||ltrim(p.phone,'+')=o.phone AND o.stamp<=?
+   AND NOT EXISTS(SELECT 1 FROM stop10 WHERE phone=o.phone)
+   AND EXISTS(SELECT 1 FROM gari_guests WHERE scope=? AND guest='sala' AND json_extract(settings,'$.revision')=?)`,
+   board.events[0].id,stamp,stamp,scope,rev))
+ }
+ if(action==='service'){
+  const disabled=board.services
+  if(disabled.events===false||disabled.promos===false)writes.push(stmt(`UPDATE sends11 SET state='paused' WHERE state='ready' AND EXISTS(SELECT 1 FROM gari_guests WHERE scope=? AND guest='sala' AND json_extract(settings,'$.revision')=?)`,scope,rev))
+  if(disabled.dishes===false)writes.push(stmt(`UPDATE watch9 SET status='paused' WHERE status='preview' AND EXISTS(SELECT 1 FROM gari_guests WHERE scope=? AND guest='sala' AND json_extract(settings,'$.revision')=?)`,scope,rev))
+ }
  return writes
 }

@@ -64,3 +64,14 @@ CREATE INDEX IF NOT EXISTS day10 ON visits10(day);
 CREATE TABLE IF NOT EXISTS consent10 (account TEXT PRIMARY KEY, phone TEXT NOT NULL, stamp INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS stop10 (phone TEXT PRIMARY KEY, stamp INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS claimed10 (phone TEXT, dish TEXT, cycle INTEGER, stamp INTEGER, PRIMARY KEY(phone,dish,cycle));
+
+-- Opt-ins and publication snapshots are separate from account and table identities.
+CREATE TABLE IF NOT EXISTS opt11(account TEXT PRIMARY KEY, phone TEXT NOT NULL, stamp INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sends11(event TEXT, phone TEXT, stamp INTEGER NOT NULL, state TEXT NOT NULL,
+ PRIMARY KEY(event,phone));
+CREATE INDEX IF NOT EXISTS recent11 ON sends11(state,stamp);
+CREATE TABLE IF NOT EXISTS requests11(account TEXT,day TEXT,stamp INTEGER, country TEXT,source TEXT,
+ PRIMARY KEY(account,day));
+CREATE INDEX IF NOT EXISTS req_time11 ON requests11(stamp);
+CREATE TABLE IF NOT EXISTS event_source11(scope TEXT, guest TEXT, day TEXT, event TEXT, title TEXT,
+ PRIMARY KEY(scope,guest,day));

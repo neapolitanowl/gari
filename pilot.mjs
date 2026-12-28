@@ -1,3 +1,4 @@
+import {services,offerReady,dispatch11} from './events.mjs'
 import {securitySignals,traffic,report,prune10} from './insights.mjs'
 import {ready10,stop10} from './alerts.mjs'
 import {dishReturns} from './returning.mjs'
@@ -56,13 +57,14 @@ async function handle(req,env,ctx){
  if(!post&&!['GET','HEAD'].includes(req.method))return deny(405)
  if(path==='/api/photo'&&post){
   if(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||!(await account(req,env))?.staff)return deny()
+  if((await services(env)).photos===false)return deny()
   return readBoard(req,env)
  }
  if(post&&(headers.get('origin')!==url.origin||headers.get('x-gari')!=='demo'||headers.get('content-type')!=='application/json'))return deny()
  if(post&&Number(headers.get('content-length'))>10000)return deny(413)
  if(path.startsWith('/auth/'))return auth(req,env,url)
  // Serve the menu, artwork, and scripts even when identity services are offline.
- if(!path.startsWith('/api/')&&!path.startsWith('/trial/'))return app.fetch(req,{})
+ if(!path.startsWith('/api/')&&!path.startsWith('/trial/'))return app.fetch(path==='/favicon.ico'?new Request(new URL('/favicon.png',req.url)):req,{})
  if(path==='/api/map'&&!post){
   if(!env.GOOGLE_STATIC_MAP_KEY||!await limit(req,env,'mapimage',5))return deny(404)
   const url=new URL('https://maps.googleapis.com/maps/api/staticmap')
@@ -85,6 +87,7 @@ async function handle(req,env,ctx){
   try{cmd=JSON.parse(body)}catch{return deny(400)}
   if(!cmd||typeof cmd!=='object'||Array.isArray(cmd))return deny(400)
  }
+ if(['/api/traffic','/trial/stats'].includes(path)&&(await services(env)).stats===false)return deny()
  if(path==='/api/insights')return !post&&identity?.staff?report(env,url):deny()
  if(path==='/api/traffic')return post&&!identity?.staff?traffic(req,env,cmd):deny()
  if(path==='/api/route'&&post)return route8(req,env,cmd)
@@ -95,7 +98,7 @@ async function handle(req,env,ctx){
   return Response.json(JSON.parse(r.results[0].snapshot).items.filter(d=>d.active),{headers:{'cache-control':'no-store'}})
  }
  if(path==='/api/sala')return user==='staff'?sala(env.DB,scope,cmd,{
-   live,broadcast:ready10(env),owner:!!identity.owner,methods:providers(env),
+   live,eventService:offerReady(env),socialService:!!(env.IG_TOKEN||env.FB_TOKEN),broadcast:ready10(env),owner:!!identity.owner,methods:providers(env),
    ai:!!(env.AI||env.VISION_API_KEY),cap:messageLimit(env),missing:missingWA(env)
  }):deny()
  if(path.startsWith('/trial/')){
@@ -153,10 +156,10 @@ async function handle(req,env,ctx){
   if(!(limits[cmd.day]||limits['*'])?.total)return deny(409)
  }
  const input=new Request(url,{method:req.method,headers,body})
- const response=await app.fetch(input,{DB:env.DB,LIVE:live,PRIVACY:live?env.PRIVACY_URL:null,BROADCAST:ready10(env),PILOT_ROLE:user,
+ const response=await app.fetch(input,{DB:env.DB,LIVE:live,OWNER:!!identity?.owner,EVENT_SEND:offerReady(env),PRIVACY:live?env.PRIVACY_URL:null,BROADCAST:ready10(env),PILOT_ROLE:user,
   VISITOR_OPS:who?.ops,ROOM:await room(env.DB,rome()),STATIC_MAP:!!env.GOOGLE_STATIC_MAP_KEY,ACCOUNT:who?.account,DISPLAY_NAME:who?.name,VISITOR:who?.provider==='visitor',CONTACT:details,VERIFIED:{phone:who?.phone||'',email:who?.email||''},
   PUBLIC_VIEW:!who,PROVIDERS:user==='guest'?providers(env):[]})
- if(response.ok&&cmd?.op==='board'&&(live||env.ALLOW_DISH_TEST==='YES'))ctx.waitUntil(dishReturns(env))
+ if(response.ok&&cmd?.op==='board'&&(live||env.ALLOW_DISH_TEST==='YES'))ctx.waitUntil(dispatch11(env,dishReturns))
  if(byStaff)return response.ok?Response.json({ok:true}):response
  if(who?.cookie&&response.ok)response.headers.set('Set-Cookie',who.cookie)
  if(!live&&response.ok&&cmd?.op==='visit'&&env.ALLOW_SEND==='YES'&&user==='staff'){
@@ -180,8 +183,8 @@ export default {
  },
  async scheduled(event,env,ctx){
  if(env.GARI_MODE==='live'&&(!validLive(env)||!await liveDB(env)))return
- if(event.cron==='*/5 * * * *'){ctx.waitUntil(dishReturns(env));return}
- ctx.waitUntil(Promise.all([purge(env),prune10(env),refresh(env),dishReturns(env),...(env.GARI_MODE!=='live'&&event.cron==='0 9 * * *'?[schedule(env)]:[])]))}
+ if(event.cron==='*/5 * * * *'){ctx.waitUntil(dispatch11(env,dishReturns));return}
+ ctx.waitUntil(Promise.all([purge(env),prune10(env),refresh(env),dispatch11(env,dishReturns),...(env.GARI_MODE!=='live'&&event.cron==='0 9 * * *'?[schedule(env)]:[])]))}
 }
 
 function validLive(env){

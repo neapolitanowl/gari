@@ -1,4 +1,3 @@
-import {buckets} from './account.mjs'
 const normalPhone=(s,verified=false)=>{
  let x=String(s||'').replace(/[\s().-]/g,'').replace(/^00/,'+')
  if(!x)return ''
@@ -16,10 +15,10 @@ export function contact(req,who,data){
  const email=normalEmail(data.email)||officialMail,phone=normalPhone(data.phone)||officialPhone
  if(!email&&!phone)throw Error('missing')
  // The account provider is authoritative. Never accept verification flags from the browser.
- const details=data.context?.allowed===true?buckets(req,data.context):{}
+ // Short-lived booking context is kept separately from the permanent guest history.
  return {email,phone,phone_ok:+!!(phone&&officialPhone===phone),email_ok:+!!(email&&officialMail===email),
   language:['it','en','es','de','fr'].includes(data.lang)?data.lang:'it',
-  country:details.country||null,browser:details.browser||null,platform:details.os||null,referral:details.referral||null}
+  country:null,browser:null,platform:null,referral:null}
 }
 export function compareContacts(users,requests){
  const index=new Map(),byId=new Map(users.map(u=>[u.account,u]))
